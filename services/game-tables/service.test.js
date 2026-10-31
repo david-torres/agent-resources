@@ -520,3 +520,16 @@ test('saving a draft seats unregistered characters alongside registered members'
   expect(rows).toHaveLength(2);
   expect(rows[1]).toMatchObject({ table_id: 'new-id', guest_name: 'Mira', guest_stats: { will: 7 } });
 });
+
+
+test('tracker tooltips gate a copy while retaining the original action meters', async () => {
+  const ability = { id: 'a1', name: 'Bolt', description: 'Summary', meters: [{ label: 'Essence Cost', value: 'Mid' }], notes: ['Secret'] };
+  const characters = { c1: { abilities: [ability], gear: [] } };
+  const { svc } = service({ table: TABLE, members: [seat('m1', 'c1', 'player')], trackerRows: { m1: row('m1') }, characters });
+  const { data } = await svc.tracker(null, 't1', 'm1');
+  expect(data.tracker.sources[0].item.meters).toEqual([]);
+  expect(data.tracker.sources[0].item.notes).toEqual([]);
+  expect(data.tracker.sources[0].printed).toEqual(ability.meters);
+  expect(ability.notes).toEqual(['Secret']);
+  expect(ability.meters).toHaveLength(1);
+});

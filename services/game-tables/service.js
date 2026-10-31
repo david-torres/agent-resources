@@ -106,14 +106,27 @@ class GameTableService {
     if (member.isGuest) return { stats: member, sources: sourcesFor(null) };
     const { data: character, error } = await this.loadCharacter(member.id);
     if (error) return { error };
-    return { stats: member, sources: sourcesFor(character) };
+    return { stats: member, sources: sourcesFor(character), character };
   }
 
-  trackerViewFor(view, member, row, context, actor) {
+  async trackerViewFor(view, member, row, context, actor) {
+    // Gate a copy for display; action costs always use the original meters.
+    const character = context.character ? structuredClone(context.character) : null;
+    if (character) await require('../character/description-gate').applyDescriptionGate({
+      character,
+      profile: actor?.profileId ? { id: actor.profileId, user_id: actor.userId } : null,
+      userId: actor?.userId,
+      lfgPostId: view.table.lfg_post_id,
+      client: this.system,
+    });
+    const items = new Map([
+      ...(character?.abilities || []).map(item => [`ability:${item.id}`, item]),
+      ...(character?.gear || []).map(item => [`gear:${item.id}`, item]),
+    ]);
     return buildTrackerView({
       state: row ? stateFromRow(row) : emptyState(),
       version: row?.version ?? 0,
-      sources: context.sources,
+      sources: context.sources.map(source => ({ ...source, item: items.get(source.key) })),
       stats: context.stats,
       canTrack: this.canTrack(view.capabilities, member, actor),
       isConduit: view.capabilities.isConduit,
@@ -131,7 +144,7 @@ class GameTableService {
         console.error(context.error);
         return null;
       }
-      return [member.memberId, this.trackerViewFor(view, member, byMember.get(member.memberId), context, actor)];
+      return [member.memberId, await this.trackerViewFor(view, member, byMember.get(member.memberId), context, actor)];
     }));
     return { data: new Map(entries.filter(Boolean)), error: undefined };
   }
@@ -156,7 +169,7 @@ class GameTableService {
     if (error) return { data: null, error };
     const context = await this.trackerContext(member);
     if (context.error) return { data: null, error: context.error };
-    return { data: { tracker: this.trackerViewFor(loaded.data, member, row, context, actor), member, tableId }, error: undefined };
+    return { data: { tracker: await this.trackerViewFor(loaded.data, member, row, context, actor), member, tableId }, error: undefined };
   }
 
   async act(actor, tableId, memberId, action, client) {
@@ -208,7 +221,7 @@ class GameTableService {
         const fresh = { ...row, ...patch };
         return {
           data: {
-            tracker: this.trackerViewFor(view, member, fresh, context, actor),
+            tracker: await this.trackerViewFor(view, member, fresh, context, actor),
             member,
             tableId,
             acted: { message: describeAction(action, context.sources, member), undoable: action.type !== 'undo', version },

@@ -32,9 +32,17 @@
 
   <details class="tracker-sources mt-3">
     <summary class="is-size-6 has-text-weight-semibold has-text-link py-2">Abilities, Signatures &amp; mechanics</summary>
+    <fieldset class="mb-2">
+      <legend class="help mb-2">Show categories</legend>
+      <label class="checkbox mr-3"><input type="checkbox" value="Ability" x-model="sourceCategories" checked> Abilities</label>
+      <label class="checkbox mr-3"><input type="checkbox" value="Signature" x-model="sourceCategories" checked> Signatures</label>
+      <label class="checkbox mr-3"><input type="checkbox" value="Mechanic" x-model="sourceCategories" checked> Mechanics</label>
+    </fieldset>
+    <p class="help" x-show="sourceCategories.length === 0" x-cloak>Select one or more categories to show.</p>
     {{#each tracker.sources}}
+    <div x-show="sourceCategories.includes($el.dataset.sourceKind)" data-source-kind="{{this.kind}}">
     <div class="tracker-source is-flex is-align-items-center is-flex-wrap-wrap py-2" data-source="{{this.key}}">
-      <span class="mr-2"><strong>{{this.name}}</strong> <span class="has-text-grey is-size-7">{{this.kind}}</span></span>
+      <span class="mr-2"><strong>{{#if this.item}}{{#if (eq this.kind 'Signature')}}{{> signature-entry item=this.item idPrefix=(concat "tracker-" ../memberId "-" (dashcase this.key)) className="has-text-link"}}{{else}}{{> character-detail-tag item=this.item idPrefix=(concat "tracker-" ../memberId "-" (dashcase this.key)) className="has-text-link"}}{{/if}}{{else}}{{this.name}}{{/if}}</strong> <span class="has-text-grey is-size-7">{{this.kind}}</span></span>
       {{#if this.used}}<span class="tag is-light mr-1{{#if this.heavyUse}} is-warning{{/if}}">Used ×{{this.used}} this session</span>{{/if}}
       {{#if this.uses}}<span class="tag is-light mr-1" title="Finite Uses {{this.uses.label}}">{{this.remaining}} left</span>{{/if}}
       {{#each this.printed}}<span class="tag is-white mr-1">{{this.label}}: {{this.value}}</span>{{/each}}
@@ -65,6 +73,7 @@
         {{/if}}
       </div>
       {{/if}}
+    </div>
     </div>
     {{/each}}
   </details>

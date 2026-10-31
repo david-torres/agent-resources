@@ -5,7 +5,7 @@
 {{#if members.length}}
 <div class="table-roster">
   {{#each members}}
-  <div class="box p-3 mb-2" data-member-id="{{this.memberId}}" x-data="{ open: false }">
+  <div class="box p-3 mb-2" data-member-id="{{this.memberId}}" x-data="{ open: false, sourceCategories: ['Ability', 'Signature', 'Mechanic'] }">
     <div class="level is-mobile mb-0">
       <div class="level-left">
         <div class="level-item">

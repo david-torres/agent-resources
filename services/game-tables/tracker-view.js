@@ -40,6 +40,7 @@ const buildTrackerView = ({ state, version, sources, stats = {}, canTrack, isCon
     return {
       key: source.key,
       name: source.name,
+      item: source.item,
       kind: source.kind,
       used,
       heavyUse: used >= 3,
