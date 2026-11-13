@@ -560,7 +560,7 @@ const App = (function (document, supabase, htmx) {
       container.dataset.initialized = 'true';
 
       let cropper;
-      let currentUrl = null;
+      let currentUrl = (urlInput.value || '').trim();
       const defaultPlaceholderText = placeholder ? placeholder.textContent : '';
 
       const syncPreview = () => {
@@ -584,8 +584,7 @@ const App = (function (document, supabase, htmx) {
         }
       };
 
-      const applySavedCrop = () => {
-        const savedCrop = _safeParseJson(cropInput.value);
+      const applySavedCrop = (savedCrop) => {
         if (cropper && savedCrop && savedCrop.width && savedCrop.height && savedCrop.naturalWidth && savedCrop.naturalHeight) {
           cropper.setData({
             x: savedCrop.x * savedCrop.naturalWidth,
@@ -624,10 +623,13 @@ const App = (function (document, supabase, htmx) {
         if (placeholder) placeholder.hidden = true;
       };
 
-      img.addEventListener('load', () => {
+      const initializeCropper = () => {
+        const savedCrop = _safeParseJson(cropInput.value);
         destroyCropper();
         if (placeholder) placeholder.hidden = true;
         cropper = new Cropper(img, {
+          // Crops are stored as coordinates; no canvas export needs CORS.
+          checkCrossOrigin: false,
           viewMode: 1,
           autoCropArea: 1,
           responsive: true,
@@ -642,7 +644,7 @@ const App = (function (document, supabase, htmx) {
           dragMode: 'crop',
           ready() {
             if (placeholder) placeholder.hidden = true;
-            applySavedCrop();
+            applySavedCrop(savedCrop);
           },
           crop() {
             syncPreview();
@@ -651,7 +653,8 @@ const App = (function (document, supabase, htmx) {
             syncPreview();
           }
         });
-      });
+      };
+      img.addEventListener('load', initializeCropper);
 
       img.addEventListener('error', () => {
         destroyCropper();
@@ -670,8 +673,9 @@ const App = (function (document, supabase, htmx) {
         handleUrlChange(event.target.value);
       });
 
-      if (urlInput.value) {
-        handleUrlChange(urlInput.value);
+      if (currentUrl) {
+        // The image may have loaded before the lazy-loaded library arrived.
+        if (img.complete && img.naturalWidth > 0) initializeCropper();
       } else {
         syncPreview();
       }

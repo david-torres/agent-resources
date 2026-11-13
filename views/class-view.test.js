@@ -770,3 +770,15 @@ test('a book-granted Advent class shows the TRIAL badge in its header', () => {
 test('no trial, no TRIAL badge', () => {
   expect(renderClassView(pdfContext({}))).not.toContain('TRIAL ·');
 });
+
+test('beta class without a prose stat line displays its base stat modifiers', () => {
+  const html = renderClassView({ class: {
+    name: 'Fortean', status: 'beta', stat_spread: { might: 2, luck: 1, arcane: 0 }
+  } });
+  const doc = new (require('jsdom').JSDOM)(html).window.document;
+  const stats = doc.querySelector('[aria-label="Base stat modifiers"]');
+  expect(stats.textContent).toContain('might');
+  expect(stats.textContent).toContain('+2');
+  expect(stats.textContent).toContain('luck');
+  expect(stats.textContent).not.toContain('arcane');
+});

@@ -135,6 +135,17 @@
           {{#if class.stat_line}}
           <p><strong>{{class.stat_line}}</strong></p>
           {{/if}}
+          {{#unless class.stat_line}}
+          {{#if class.stat_spread}}
+          <div aria-label="Base stat modifiers">
+            {{#each class.stat_spread}}
+            {{#if (gt this 0)}}
+            <span class="tag is-info is-light"><span class="is-capitalized">{{@key}}</span>&nbsp;+{{this}}</span>
+            {{/if}}
+            {{/each}}
+          </div>
+          {{/if}}
+          {{/unless}}
           {{#if class.stat_note}}
           <p class="is-size-7 has-text-grey">{{class.stat_note}}</p>
           {{/if}}
