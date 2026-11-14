@@ -156,7 +156,23 @@ const statCapFigures = () => ({
     traitCount: TRAIT_COUNT
 });
 
+// Seeds the live spent/available Stat counter. The browser cannot require this
+// module, so every level's allotment is precomputed and the client only indexes
+// it by level. null wherever plusAllotment is.
+const statBudget = ({ economy, stats, capPurchases } = {}) => {
+    if (plusAllotment({ economy, level: 1 }) == null) return null;
+    const purchases = Object.values(capPurchases || {})
+        .reduce((total, value) => total + Math.max(0, Math.floor(Number(value)) || 0), 0);
+    return {
+        allotmentByLevel: Array.from({ length: LEVEL_CEILING }, (_, i) => plusAllotment({ economy, level: i + 1 })),
+        capPlusesSpent: CAP_INCREASE_PLUS_COST * purchases,
+        stats: Object.fromEntries(Object.entries(stats || {})
+            .map(([stat, value]) => [stat, Math.floor(Number(value)) || 0]))
+    };
+};
+
 module.exports = {
+    statBudget,
     statCapFor,
     normalizeLevel,
     plusAllotment,

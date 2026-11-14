@@ -327,6 +327,10 @@
 
   <div class="field">
     <label class="label">Stats</label>
+    {{#if statBudget}}
+    <div x-data='statBudget({{{json statBudget}}})' @stat-change="onStatChange($event)" @input.document="onLevelInput($event)">
+    {{> stat-budget-line budget=statBudget}}
+    {{/if}}
     <div class="columns is-multiline">
       {{#each statList}}
       <div class="column is-one-third">
@@ -351,6 +355,9 @@
       </div>
       {{/each}}
     </div>
+    {{#if statBudget}}
+    </div>
+    {{/if}}
   </div>
 
   <hr />

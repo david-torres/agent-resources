@@ -3,7 +3,8 @@ const {
   BASE_STAT_CAP, CREATION_STAT_CAP, CAP_INCREASE_PLUS_COST,
   CREATION_PLUSES, LEVEL_PLUSES_PER_LEVEL, TRAIT_COUNT, LEVEL_CEILING,
   statCapFor, normalizeLevel, plusAllotment, sumValues,
-  capBreaches, creationCeilingBreaches, capBreachMessage, statCapFigures
+  capBreaches, creationCeilingBreaches, capBreachMessage, statCapFigures,
+  statBudget
 } = require('./stat-caps.js');
 
 // Figures, each pinned so that changing it breaks a named test.
@@ -138,4 +139,33 @@ test('settable and derived levels share the canonical ceiling of 10', () => {
   expect(LEVEL_CEILING).toBe(10);
   expect(normalizeLevel(11)).toBe(10);
   expect(normalizeLevel(20)).toBe(10);
+});
+
+// The edit form's live spent/available counter is seeded from this. The
+// browser cannot require this module, so every level's allotment is
+// precomputed here and the client only indexes it by the Level input.
+test('statBudget gives the per-level allotment, Cap-purchase spend and stats for an economy', () => {
+  const budget = statBudget({
+    economy: 'aspirant',
+    stats: { might: 2, grit: 'junk', luck: 1 },
+    capPurchases: { might: 1, grit: 2 }
+  });
+  expect(budget.allotmentByLevel).toHaveLength(LEVEL_CEILING);
+  expect(budget.allotmentByLevel[0]).toBe(6);
+  expect(budget.allotmentByLevel[2]).toBe(10);
+  expect(budget.allotmentByLevel[LEVEL_CEILING - 1])
+    .toBe(plusAllotment({ economy: 'aspirant', level: LEVEL_CEILING }));
+  expect(budget.capPlusesSpent).toBe(CAP_INCREASE_PLUS_COST * 3);
+  expect(budget.stats).toEqual({ might: 2, grit: 0, luck: 1 });
+  expect(JSON.parse(JSON.stringify(budget))).toEqual(budget);
+
+  expect(statBudget({ economy: 'aspiring', stats: {} }).allotmentByLevel[0]).toBe(4);
+});
+
+test('statBudget is null for an economy with no plus allotment, and tolerates junk purchases', () => {
+  expect(statBudget({ economy: 'nonsense', stats: { might: 1 } })).toBeNull();
+  expect(statBudget({ economy: 'aspirant', stats: {} }).capPlusesSpent).toBe(0);
+  expect(statBudget({
+    economy: 'aspirant', stats: {}, capPurchases: { might: -3, grit: 'two', luck: 1.7 }
+  }).capPlusesSpent).toBe(CAP_INCREASE_PLUS_COST * 1);
 });

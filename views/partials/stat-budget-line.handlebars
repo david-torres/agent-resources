@@ -1,0 +1,5 @@
+<p class="help mb-3">
+  Spent <strong id="statBudgetSpent" x-text="spent"></strong> of <strong id="statBudgetAvailable" x-text="available"></strong> pluses
+  {{#if budget.capPlusesSpent}}(includes {{budget.capPlusesSpent}} spent on Cap increases){{/if}}
+  &middot; <span :class="{ 'has-text-danger': remaining < 0 }"><span id="statBudgetRemaining" x-text="Math.abs(remaining)"></span> <span x-text="remaining < 0 ? 'over' : 'available'"></span></span>
+</p>

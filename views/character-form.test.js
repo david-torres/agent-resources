@@ -159,7 +159,7 @@ test('every stat POSTs its own name from a hidden input', async () => {
   hb.registerPartial('stat-blocks', fs.readFileSync(
     path.join(__dirname, 'partials', 'stat-blocks.handlebars'), 'utf8'
   ));
-  for (const name of ['stat-scaling-row', 'stat-scaling-entry']) {
+  for (const name of ['stat-scaling-row', 'stat-scaling-entry', 'stat-budget-line']) {
     hb.registerPartial(name, fs.readFileSync(path.join(__dirname, 'partials', `${name}.handlebars`), 'utf8'));
   }
 
@@ -181,6 +181,39 @@ test('every stat POSTs its own name from a hidden input', async () => {
   expect(posted.sort()).toEqual([...statList].sort());
   expect(document.querySelector('input[name="might"]').value)
     .toBe(String(character.might));
+});
+
+// The live Stat-plus counter appears only when the route supplies a
+// statBudget (util/stat-caps.js) -- null for an economy with no allotment.
+test('the Stats section shows the spent/available counter only when a statBudget is supplied', () => {
+  const hb = Handlebars.create();
+  hb.registerHelper(hbsHelpers);
+  hb.registerHelper(customHelpers);
+  registerAccessPartials(hb);
+  hb.registerHelper('range', rangeHelper);
+  hb.registerPartial('stat-blocks', fs.readFileSync(
+    path.join(__dirname, 'partials', 'stat-blocks.handlebars'), 'utf8'
+  ));
+  for (const name of ['stat-scaling-row', 'stat-scaling-entry', 'stat-budget-line']) {
+    hb.registerPartial(name, fs.readFileSync(path.join(__dirname, 'partials', `${name}.handlebars`), 'utf8'));
+  }
+  const statsSection = FORM_SRC.slice(
+    FORM_SRC.indexOf('<label class="label">Stats</label>'),
+    FORM_SRC.indexOf('Signature Gear')
+  );
+  const character = Object.fromEntries(statList.map((s) => [s, 1]));
+  const statCaps = Object.fromEntries(statList.map((s) => [s, 5]));
+  const statBudget = {
+    allotmentByLevel: [6, 8, 10, 12, 14, 16, 18, 20, 22, 24], capPlusesSpent: 0, stats: character
+  };
+
+  const withBudget = hb.compile(statsSection)({ statList, character, statCaps, statBudget });
+  expect(withBudget).toContain('id="statBudgetSpent"');
+  expect(withBudget).toContain('id="statBudgetAvailable"');
+  expect(withBudget).toContain("x-data='statBudget(");
+
+  const withoutBudget = hb.compile(statsSection)({ statList, character, statCaps, statBudget: null });
+  expect(withoutBudget).not.toContain('statBudgetSpent');
 });
 
 // --- created-at date bound --------------------------------------------------
@@ -443,7 +476,7 @@ const renderStats = (context) => {
   hb.registerPartial('stat-blocks', fs.readFileSync(
     path.join(__dirname, 'partials', 'stat-blocks.handlebars'), 'utf8'
   ));
-  for (const name of ['stat-scaling-row', 'stat-scaling-entry']) {
+  for (const name of ['stat-scaling-row', 'stat-scaling-entry', 'stat-budget-line']) {
     hb.registerPartial(name, fs.readFileSync(path.join(__dirname, 'partials', `${name}.handlebars`), 'utf8'));
   }
   const section = FORM_SRC.slice(

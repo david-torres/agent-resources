@@ -2,6 +2,9 @@
   <p class="has-text-grey is-size-7 mb-3">
     Edit the point values for each stat. Total: <strong id="statsTotalSum" x-text="total">0</strong>.
   </p>
+  {{#if statBudget}}
+  {{> stat-budget-line budget=statBudget}}
+  {{/if}}
   <div class="wizard-stat-grid">
     {{#each statList}}
     <div class="wizard-stat-row" data-stat="{{this}}">

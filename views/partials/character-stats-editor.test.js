@@ -465,13 +465,13 @@ const EDITOR_SRC = fs.readFileSync(
   path.join(__dirname, 'character-stats-editor.handlebars'), 'utf8'
 );
 
-const renderEditor = (character, economy) => {
+const renderEditor = (character, economy, statBudget) => {
   const hb = Handlebars.create();
   hb.registerHelper(hbsHelpers);
   hb.registerHelper(customHelpers);
   hb.registerHelper('range', rangeHelper);
   hb.registerPartial('stat-blocks', STAT_BLOCKS_SRC);
-  for (const name of ['stat-scaling-row', 'stat-scaling-entry']) {
+  for (const name of ['stat-scaling-row', 'stat-scaling-entry', 'stat-budget-line']) {
     hb.registerPartial(name, fs.readFileSync(path.join(__dirname, `${name}.handlebars`), 'utf8'));
   }
   return hb.compile(EDITOR_SRC)({
@@ -482,7 +482,8 @@ const renderEditor = (character, economy) => {
       economy,
       traits: character.traits,
       capPurchases: character.stat_cap_purchases
-    })
+    }),
+    statBudget
   });
 };
 
@@ -527,4 +528,71 @@ test('the stat editor is unchanged for an advent character', () => {
     stat_cap_purchases: {}
   }, 'advent');
   for (const stat of statList) expect(editorBoxes(html, stat)).toBe(5);
+});
+
+// --- Stat-plus counter on the live stat editor ------------------------------
+//
+// Same "Spent N of M pluses" line as the edit form, but driven from
+// characterStats' own `stats` (the stat-blocks x-model into it), so Cancel
+// resets the counter along with the values. The budget is statBudget's output
+// (util/stat-caps.js); the level is the one the sheet shows.
+
+// An aspirant character with one Cap purchase: 2 pluses on top of the 6 in
+// STATS. At level 3 the allotment is 10, leaving 2 available.
+const BUDGET = {
+  allotmentByLevel: [6, 8, 10, 12, 14, 16, 18, 20, 22, 24],
+  capPlusesSpent: 2,
+  stats: STATS
+};
+
+const mountWithBudget = (stats, budget, level) => render(`
+  <div x-data='characterStats(${JSON.stringify('char-1')}, ${JSON.stringify(stats)}, ${JSON.stringify(budget)}, ${JSON.stringify(level)})'>
+    <button id="edit" x-show="!editing" @click="edit()"></button>
+    <form id="editor" x-show="editing" @submit.prevent="save()">
+      ${statBlocks('vitality', stats.vitality)}
+      ${statBlocks('might', stats.might)}
+      ${statBlocks('resilience', stats.resilience)}
+      <strong id="statBudgetSpent" x-text="spent"></strong>
+      <strong id="statBudgetAvailable" x-text="available"></strong>
+      <span id="statBudgetRemaining" x-text="remaining"></span>
+      <button id="cancel" type="button" @click="cancel()"></button>
+    </form>
+  </div>
+`);
+
+const budgetText = (id) => document.getElementById(id).textContent;
+
+test('the stat editor counts seeded stats plus Cap purchases against the level allotment', async () => {
+  await mountWithBudget(STATS, BUDGET, 3);
+  expect(budgetText('statBudgetSpent')).toBe('8');
+  expect(budgetText('statBudgetAvailable')).toBe('10');
+  expect(budgetText('statBudgetRemaining')).toBe('2');
+});
+
+test('the stat editor counter follows block clicks and Cancel restores it', async () => {
+  await mountWithBudget(STATS, BUDGET, 3);
+  document.getElementById('edit').click();
+  await tick();
+  // vitality 3 -> 5: spent 8 -> 10, remaining 2 -> 0.
+  document.querySelectorAll('.stat-blocks[data-stat="vitality"] [role="radio"]')[4].click();
+  await tick();
+  expect(budgetText('statBudgetSpent')).toBe('10');
+  expect(budgetText('statBudgetRemaining')).toBe('0');
+
+  document.getElementById('cancel').click();
+  await settle();
+  expect(budgetText('statBudgetSpent')).toBe('8');
+  expect(budgetText('statBudgetRemaining')).toBe('2');
+});
+
+test('the stat editor partial renders the counter only when a budget is passed', () => {
+  const character = { ...STATS, traits: [], stat_cap_purchases: {} };
+  const ids = ['statBudgetSpent', 'statBudgetAvailable', 'statBudgetRemaining'];
+
+  const withBudget = renderEditor(character, 'aspirant', BUDGET);
+  for (const id of ids) expect(withBudget).toContain(`id="${id}"`);
+  expect(withBudget).toContain('includes 2 spent on Cap increases');
+
+  const withoutBudget = renderEditor(character, 'aspirant', null);
+  for (const id of ids) expect(withoutBudget).not.toContain(id);
 });

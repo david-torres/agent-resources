@@ -23,6 +23,13 @@
 // title.value (always a string), but this helper's callers include the
 // pageSlug() seed values below, which come from {{json page.title}} and
 // can be `null` for a brand-new page.
+// statBudget's precomputed allotment for a level, with a blank or
+// out-of-range level clamped onto the table rather than blanking the counter.
+const allotmentAt = (allotmentByLevel, level) => {
+  const clamped = Math.min(allotmentByLevel.length, Math.max(1, Math.floor(Number(level)) || 1));
+  return allotmentByLevel[clamped - 1];
+};
+
 const slugify = (value) => (value || '')
   .toLowerCase()
   .trim()
@@ -294,7 +301,7 @@ document.addEventListener('alpine:init', () => {
   // The save stays a fetch rather than becoming hx-patch: the endpoint
   // responds with JSON, so htmx would try to swap a JSON body into the
   // DOM. Changing the route is out of scope.
-  Alpine.data('characterStats', (characterId, initialStats) => ({
+  Alpine.data('characterStats', (characterId, initialStats, budget, level) => ({
     editing: false,
     saving: false,
     error: '',
@@ -314,6 +321,18 @@ document.addEventListener('alpine:init', () => {
     get total() {
       return Object.values(this.stats)
         .reduce((sum, value) => sum + (parseInt(value, 10) || 0), 0);
+    },
+
+    get spent() {
+      return this.total + budget.capPlusesSpent;
+    },
+
+    get available() {
+      return allotmentAt(budget.allotmentByLevel, level);
+    },
+
+    get remaining() {
+      return this.available - this.spent;
     },
 
     edit() {
@@ -565,6 +584,50 @@ document.addEventListener('alpine:init', () => {
       this.close();
     }
   });
+
+  // Live Stat-plus counter on the edit form, seeded by statBudget
+  // (util/stat-caps.js). The Level input sits outside this component and the
+  // auto-calculate toggle swaps it via htmx without firing `input`, so the
+  // level is re-read from #char-level after every swap as well.
+  Alpine.data('statBudget', (budget) => ({
+    stats: { ...budget.stats },
+    level: 1,
+
+    init() {
+      this.readLevel();
+      this.onAfterSwap = () => this.readLevel();
+      document.addEventListener('htmx:afterSwap', this.onAfterSwap);
+    },
+
+    destroy() {
+      document.removeEventListener('htmx:afterSwap', this.onAfterSwap);
+    },
+
+    readLevel() {
+      const input = document.getElementById('char-level');
+      if (input) this.level = input.value;
+    },
+
+    onStatChange(event) {
+      this.stats[event.detail.stat] = Number(event.detail.value) || 0;
+    },
+
+    onLevelInput(event) {
+      if (event.target.id === 'char-level') this.level = event.target.value;
+    },
+
+    get spent() {
+      return Object.values(this.stats).reduce((total, value) => total + value, 0) + budget.capPlusesSpent;
+    },
+
+    get available() {
+      return allotmentAt(budget.allotmentByLevel, this.level);
+    },
+
+    get remaining() {
+      return this.available - this.spent;
+    }
+  }));
 
   // Repeatable ability editor on the admin class form. It owns no state: the
   // rows are server-rendered with their real values and names, and this only

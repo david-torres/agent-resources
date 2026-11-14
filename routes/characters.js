@@ -42,7 +42,7 @@ const { familyResolver, ownClassIds } = require('../util/class-family');
 const { buildGearPurchaseData, applyGearPurchases } = require('../util/gear-purchase-data');
 const { buildAbilityPurchaseData, applyAbilityPurchases } = require('../util/ability-purchase-data');
 const { economyFor, economyFigures } = require('../util/merx-economy');
-const { statCapMap, statCapFigures } = require('../util/stat-caps');
+const { statCapMap, statCapFigures, statBudget } = require('../util/stat-caps');
 const { perkFigures } = require('../util/perk-economy');
 const { filterClassListsByIds, isUnreleasedPcc, lockedRosterIds, OWNED_EDITIONS } = require('../util/class-filter');
 const { latestClassVersions, withoutForkedAdventClasses, outdatedClassIds } = require('../util/class-list-grouping');
@@ -689,6 +689,11 @@ router.get('/:id/edit', isAuthenticated, asyncHandler(async (req, res) => {
         statList,
         economy,
         traits: character.traits,
+        capPurchases: character.stat_cap_purchases
+      }),
+      statBudget: statBudget({
+        economy,
+        stats: Object.fromEntries(statList.map((s) => [s, character[s]])),
         capPurchases: character.stat_cap_purchases
       }),
       autoCalculate: character.auto_calculate,
@@ -1340,6 +1345,11 @@ router.get('/:id/:name?', authOptional, asyncHandler(async (req, res) => {
           statList,
           economy,
           traits: character.traits,
+          capPurchases: character.stat_cap_purchases
+        }),
+        statBudget: statBudget({
+          economy,
+          stats: Object.fromEntries(statList.map((s) => [s, character[s]])),
           capPurchases: character.stat_cap_purchases
         }),
         authOptional: true,
