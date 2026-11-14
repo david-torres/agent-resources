@@ -2007,3 +2007,23 @@ td > .stat-value[data-tooltip-markdown] { text-decoration: underline dotted; }
 .tracker-seg { width: 0.6rem; height: 0.8rem; border-radius: 2px; background: hsl(0, 0%, 86%); }
 .tracker-seg.is-filled { background: hsl(204, 71%, 39%); }
 .tracker-source + .tracker-source { border-top: 1px solid hsl(0, 0%, 93%); }
+
+.ability-perks-group + .ability-perks-group {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bulma-border);
+}
+.ability-perks-ability {
+  margin-bottom: 0.5rem;
+  color: var(--bulma-grey);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ability-perks-list li + li {
+  margin-top: 0.5rem;
+}
+.ability-perks-list strong {
+  color: var(--bulma-text-strong);
+}

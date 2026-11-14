@@ -328,21 +328,7 @@
       {{#if character.ability_perks.length}}
       <div class="box">
         <h3 class="title is-4">Ability Perks</h3>
-        {{#each character.abilities}}
-          {{#with (perksForAbility ../character.ability_perks this.id) as |perks|}}
-            {{#if perks.length}}
-            <h4 class="title is-5">{{capitalize ../this.name}}</h4>
-            <ol>
-              {{#each perks}}
-                <li>
-                  {{#if this.name}}<strong>{{this.name}}</strong> {{/if}}{{this.text}}
-                  {{#if this.compounds_with}}<span class="tag is-info is-light ml-2">compounding</span>{{/if}}
-                </li>
-              {{/each}}
-            </ol>
-            {{/if}}
-          {{/with}}
-        {{/each}}
+        {{> character-ability-perks abilities=character.abilities perks=character.ability_perks}}
       </div>
       {{/if}}
 

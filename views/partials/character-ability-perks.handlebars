@@ -1,0 +1,19 @@
+<div class="ability-perks">
+  {{#each abilities}}
+    {{#with (perksForAbility ../perks this.id) as |abilityPerks|}}
+      {{#if abilityPerks.length}}
+      <section class="ability-perks-group">
+        <p class="ability-perks-ability">{{capitalize ../this.name}}</p>
+        <ul class="ability-perks-list">
+          {{#each abilityPerks}}
+          <li>
+            {{#if this.name}}<strong>{{this.name}}</strong> {{/if}}{{this.text}}
+            {{#if this.compounds_with}}<span class="tag is-info is-light ml-2">compounding</span>{{/if}}
+          </li>
+          {{/each}}
+        </ul>
+      </section>
+      {{/if}}
+    {{/with}}
+  {{/each}}
+</div>
