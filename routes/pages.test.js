@@ -319,3 +319,14 @@ test('creating a non-news page redirects to /pages/manage', async () => {
   expect(res.status).toBe(302);
   expect(res.headers.get('location')).toBe('/pages/manage');
 });
+
+test('creating an unpublished news draft redirects to /pages/manage, where drafts are listed', async () => {
+  const res = await fetch(`${baseUrl}/pages`, {
+    method: 'POST',
+    headers,
+    redirect: 'manual',
+    body: JSON.stringify({ title: 'Draft News', content: 'Not yet.', is_news: 'on' })
+  });
+  expect(res.status).toBe(302);
+  expect(res.headers.get('location')).toBe('/pages/manage');
+});

@@ -87,7 +87,8 @@ router.post('/', isAuthenticated, requireAdmin, async (req, res) => {
         return sendError(req, res, error, { message: 'Failed to create page' });
     }
 
-    return res.redirect(payload.is_news ? '/news' : '/pages/manage');
+    const showsOnNews = payload.is_news && payload.is_published;
+    return res.redirect(showsOnNews ? '/news' : '/pages/manage');
 });
 
 // Admin: Show edit form
