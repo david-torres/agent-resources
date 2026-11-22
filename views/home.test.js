@@ -27,6 +27,7 @@ const render = (context) => {
   dateTzCalls = [];
   const hb = Handlebars.create();
   hb.registerHelper('eq', packagedHelpers.eq);
+  hb.registerHelper('or', packagedHelpers.or);
   hb.registerHelper('time_ago', time_ago);
   hb.registerHelper('date_tz', dateTzStub);
   hb.registerHelper('edition_label', customHelpers.edition_label);
@@ -198,4 +199,14 @@ test('the edition upsell renders for a signed-in player even with onboarding dis
 
 test('a signed-out visitor never sees the upsell', () => {
   expect(render({ ...empty, profile: null, editionUpsell: UPSELL })).not.toContain('data-upsell-edition');
+});
+
+test('admins see Post news on the homepage even before any news exists', () => {
+  const html = render({ ...empty, profile: { role: 'admin' }, news: [] });
+  expect(html).toContain('href="/pages/new?news=1"');
+});
+
+test('non-admins never see Post news on the homepage', () => {
+  expect(render({ ...empty, profile: { role: 'user' }, news: NEWS })).not.toContain('/pages/new?news=1');
+  expect(render({ ...empty, profile: null, news: NEWS })).not.toContain('/pages/new?news=1');
 });

@@ -1,7 +1,19 @@
 {{> breadcrumbs}}
 
 <div class="box">
-  <h1 class="title is-2">News</h1>
+  <div class="level">
+    <div class="level-left">
+      <h1 class="title is-2">News</h1>
+    </div>
+    {{#if (eq profile.role 'admin')}}
+    <div class="level-right">
+      <a class="button is-primary" href="/pages/new?news=1">
+        <span class="icon"><i class="fas fa-newspaper"></i></span>
+        <span>Post news</span>
+      </a>
+    </div>
+    {{/if}}
+  </div>
 
   {{#if news.length}}
   <div class="content mt-5">

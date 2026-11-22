@@ -2,6 +2,7 @@ const { test, expect } = require('bun:test');
 const fs = require('fs');
 const path = require('path');
 const Handlebars = require('handlebars');
+const packagedHelpers = require('handlebars-helpers')();
 
 const read = (...parts) => fs.readFileSync(path.join(__dirname, ...parts), 'utf8');
 
@@ -19,6 +20,7 @@ const dateTzStub = (value, format, timezone) => {
 const render = (context) => {
   dateTzCalls = [];
   const hb = Handlebars.create();
+  hb.registerHelper('eq', packagedHelpers.eq);
   hb.registerHelper('date_tz', dateTzStub);
   hb.registerPartial('breadcrumbs', read('partials', 'breadcrumbs.handlebars'));
   return hb.compile(read('news.handlebars'))(context);
@@ -68,4 +70,14 @@ test('breadcrumbs render "News"', () => {
   const html = render({ news: [], breadcrumbs: [{ label: 'News', href: '/news' }] });
   expect(html).toContain('News');
   expect(html).toContain('href="/news"');
+});
+
+test('admins see a Post news button linking to the news-ready form', () => {
+  const html = render({ news: NEWS, profile: { role: 'admin' } });
+  expect(html).toContain('href="/pages/new?news=1"');
+});
+
+test('non-admins and signed-out viewers do not see Post news', () => {
+  expect(render({ news: NEWS, profile: { role: 'user' } })).not.toContain('/pages/new?news=1');
+  expect(render({ news: NEWS, profile: null })).not.toContain('/pages/new?news=1');
 });

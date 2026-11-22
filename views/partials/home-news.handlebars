@@ -1,4 +1,4 @@
-{{#if news.length}}
+{{#if (or news.length (eq profile.role 'admin'))}}
 <section class="block">
   <h2 class="title is-5">Latest news</h2>
   {{#each news}}
@@ -9,7 +9,15 @@
     </h3>
     <p class="is-size-7">{{excerpt}}</p>
   </article>
+  {{else}}
+  <p class="is-size-7 mb-2">No news posts yet.</p>
   {{/each}}
-  <a href="/news" class="is-size-7">See all news</a>
+  {{#if news.length}}<a href="/news" class="is-size-7">See all news</a>{{/if}}
+  {{#if (eq profile.role 'admin')}}
+  <a href="/pages/new?news=1" class="is-size-7 ml-3">
+    <span class="icon is-small"><i class="fas fa-newspaper"></i></span>
+    <span>Post news</span>
+  </a>
+  {{/if}}
 </section>
 {{/if}}
