@@ -241,6 +241,7 @@
   </div>
 
   <script>
+    (function() {
     // Handle clicking on a profile to add as editor
     const editorSearchResults = document.getElementById('editorSearchResults');
     if (editorSearchResults) {
@@ -275,6 +276,7 @@
         event.detail.target.innerHTML = '<p class="has-text-danger">Error searching profiles. Please try again.</p>';
       }
     });
+    })();
   </script>
 {{/unless}}
 

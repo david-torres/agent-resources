@@ -45,3 +45,25 @@ test('without Aspirant book access an existing high-stakes mission still shows i
   expect(html).toMatch(/Danger(<[^>]*>|[\s:])*Critical/);
   expect(html).toContain('Buy Aspirant');
 });
+
+// hx-boost on <body> re-runs a page's inline scripts in the same global scope on every
+// boosted visit, so top-level const/let/class declarations must not collide on re-entry.
+test('the existing-mission form scripts can run again on a revisit without redeclaring globals', () => {
+  const vm = require('node:vm');
+  const html = renderMissionForm({ isNew: false, canUseAspirant: true, mission: EXISTING });
+  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  expect(scripts.length).toBeGreaterThan(0);
+
+  const any = new Proxy(function () {}, {
+    get: (t, k) => (k === Symbol.toPrimitive ? () => '' : any),
+    apply: () => any,
+    construct: () => any,
+  });
+  const context = vm.createContext({ document: any, htmx: any, window: any, alert: any, console });
+
+  for (let visit = 0; visit < 2; visit++) {
+    for (const script of scripts) {
+      expect(() => vm.runInContext(script, context)).not.toThrow();
+    }
+  }
+});
