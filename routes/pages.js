@@ -47,15 +47,18 @@ router.get('/manage', isAuthenticated, requireAdmin, async (req, res) => {
 // Admin: Show create form
 router.get('/new', isAuthenticated, requireAdmin, async (req, res) => {
     const { profile } = res.locals;
+    const newsShortcut = req.query.news === '1';
+    const title = newsShortcut ? 'Post News' : 'Create New Page';
 
     return res.render('page-form', {
         profile,
-        title: 'Create New Page',
+        title,
         page: null,
+        newsShortcut,
         activeNav: null,
         breadcrumbs: [
             { label: 'Manage Pages', href: '/pages/manage' },
-            { label: 'Create New Page', href: '/pages/new' }
+            { label: title, href: newsShortcut ? '/pages/new?news=1' : '/pages/new' }
         ]
     });
 });
@@ -84,7 +87,7 @@ router.post('/', isAuthenticated, requireAdmin, async (req, res) => {
         return sendError(req, res, error, { message: 'Failed to create page' });
     }
 
-    return res.redirect('/pages/manage');
+    return res.redirect(payload.is_news ? '/news' : '/pages/manage');
 });
 
 // Admin: Show edit form

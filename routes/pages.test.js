@@ -116,7 +116,7 @@ test('POST /pages with is_news checked persists is_news: true', async () => {
     })
   });
 
-  expect(res.status).toBe(302); // redirect to /pages/manage on success
+  expect(res.status).toBe(302);
   expect(createPageCall).not.toBeNull();
   expect(createPageCall.is_news).toBe(true);
 });
@@ -296,4 +296,26 @@ test('title, content, and access_level still fall back to the existing page when
   expect(updatePageCall.title).toBe('Kept Title');
   expect(updatePageCall.content).toBe('Kept content.');
   expect(updatePageCall.access_level).toBe('admin');
+});
+
+test('creating a news page redirects to /news', async () => {
+  const res = await fetch(`${baseUrl}/pages`, {
+    method: 'POST',
+    headers,
+    redirect: 'manual',
+    body: JSON.stringify({ title: 'Patch 5 Notes', content: 'More changes.', is_published: 'on', is_news: 'on' })
+  });
+  expect(res.status).toBe(302);
+  expect(res.headers.get('location')).toBe('/news');
+});
+
+test('creating a non-news page redirects to /pages/manage', async () => {
+  const res = await fetch(`${baseUrl}/pages`, {
+    method: 'POST',
+    headers,
+    redirect: 'manual',
+    body: JSON.stringify({ title: 'About', content: 'Who we are.', is_published: 'on' })
+  });
+  expect(res.status).toBe(302);
+  expect(res.headers.get('location')).toBe('/pages/manage');
 });

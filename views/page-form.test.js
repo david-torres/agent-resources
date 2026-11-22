@@ -298,3 +298,10 @@ test('the is_news checkbox is unchecked when editing a page with is_news: false'
   const checkbox = document.getElementById('is_news');
   expect(checkbox.checked).toBe(false);
 });
+
+test('the Post News shortcut opens a new page with News and Published ticked', async () => {
+  await renderPageForm({ page: null, newsShortcut: true });
+  expect(document.getElementById('is_news').checked).toBe(true);
+  expect(document.getElementById('is_published').checked).toBe(true);
+  expect(document.querySelector('h1').textContent.trim()).toBe('Post News');
+});

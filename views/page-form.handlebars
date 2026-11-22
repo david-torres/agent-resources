@@ -1,7 +1,7 @@
 {{> breadcrumbs}}
 <div class="level">
   <div class="level-left">
-    <h1 class="title is-2">{{#if page}}Edit Page{{else}}Create New Page{{/if}}</h1>
+    <h1 class="title is-2">{{#if page}}Edit Page{{else if newsShortcut}}Post News{{else}}Create New Page{{/if}}</h1>
   </div>
   <div class="level-right">
     <a class="button" href="/pages/manage">
@@ -71,7 +71,7 @@
           <label class="label" for="is_news">News</label>
           <div class="control">
             <label class="checkbox">
-              <input type="checkbox" name="is_news" id="is_news" {{#if page.is_news}}checked{{/if}}>
+              <input type="checkbox" name="is_news" id="is_news" {{#if (or page.is_news newsShortcut)}}checked{{/if}}>
               Show in the homepage news feed and the news index
             </label>
           </div>
