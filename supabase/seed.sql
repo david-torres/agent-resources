@@ -142,6 +142,20 @@ VALUES (
 INSERT INTO nav_items (label, type, icon, position, requires_auth, requires_admin, is_active)
 VALUES ('Admin', 'dropdown', 'fas fa-cog', 4, true, true, true);
 
+-- Post News (child of Admin, requires admin)
+INSERT INTO nav_items (label, type, url, icon, parent_id, position, requires_auth, requires_admin, is_active)
+VALUES (
+    'Post News',
+    'link',
+    '/pages/new?news=1',
+    'fas fa-newspaper',
+    (SELECT id FROM nav_items WHERE label = 'Admin' AND type = 'dropdown' LIMIT 1),
+    0,
+    true,
+    true,
+    true
+);
+
 -- Manage Pages (child of Admin, requires admin)
 INSERT INTO nav_items (label, type, url, icon, parent_id, position, requires_auth, requires_admin, is_active)
 VALUES (
@@ -150,7 +164,7 @@ VALUES (
     '/pages/manage',
     'fas fa-file-alt',
     (SELECT id FROM nav_items WHERE label = 'Admin' AND type = 'dropdown' LIMIT 1),
-    0,
+    1,
     true,
     true,
     true
@@ -164,7 +178,7 @@ VALUES (
     '/nav/manage',
     'fas fa-bars',
     (SELECT id FROM nav_items WHERE label = 'Admin' AND type = 'dropdown' LIMIT 1),
-    1,
+    2,
     true,
     true,
     true
@@ -178,7 +192,7 @@ VALUES (
     '/library/unlocks',
     'fas fa-key',
     (SELECT id FROM nav_items WHERE label = 'Admin' AND type = 'dropdown' LIMIT 1),
-    2,
+    3,
     true,
     true,
     true
