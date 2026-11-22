@@ -88,5 +88,11 @@
     "kind": "gear",
     "from": "Alter Lights",
     "to": "Altar Lights"
+  },
+  {
+    "class_id": "7d3eeb31-a834-47bb-ba77-64c031d504c7",
+    "kind": "gear",
+    "from": "Voice Recorder",
+    "to": "Tape Recorder"
   }
 ]

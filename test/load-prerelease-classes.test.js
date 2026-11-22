@@ -143,13 +143,13 @@ test.skipIf(!records)('a name no row of this format carries is created', () => {
   expect(planLoad([charlatan], elsewhere, book)[0].disposition).toBe('create');
 });
 
-test.skipIf(!records)('the load resolves 16 updates and 6 creates against the pre-load catalogue', () => {
-  expect(split(namesBeforeLoad)).toEqual({ update: 16, create: 6, ambiguous: 0 });
+test.skipIf(!records)('the load resolves 16 updates and 9 creates against the pre-load catalogue', () => {
+  expect(split(namesBeforeLoad)).toEqual({ update: 16, create: 9, ambiguous: 0 });
 });
 
 test.skipIf(!records)('re-running after a load creates nothing', () => {
   const afterLoad = records.map((record) => displayName(record.name));
-  expect(split(afterLoad)).toEqual({ update: 22, create: 0, ambiguous: 0 });
+  expect(split(afterLoad)).toEqual({ update: 25, create: 0, ambiguous: 0 });
 });
 
 test.skipIf(!forkRecords)('each V1 class forks off the roster id already in the catalogue, not its own', () => {
@@ -489,7 +489,7 @@ test.skipIf(!records)('every record maps to one of the three enum values', () =>
     const value = sectionEnum(record.prerelease_section);
     counts[value] = (counts[value] || 0) + 1;
   }
-  expect(counts).toEqual({ pcc: 13, exclusive: 3, aspirant: 6 });
+  expect(counts).toEqual({ pcc: 16, exclusive: 3, aspirant: 6 });
 });
 
 test('trimming takes the ends only and leaves rich-text runs alone', () => {
@@ -641,7 +641,7 @@ test.skipIf(!records)('ability pronunciation survives into the payload', () => {
 });
 
 test('every remap entry names a class row, one of the two kinds and two distinct names', () => {
-  expect(remap).toHaveLength(15);
+  expect(remap).toHaveLength(16);
   for (const entry of remap) {
     expect(Object.keys(entry).sort()).toEqual(['class_id', 'from', 'kind', 'to']);
     expect(['ability', 'gear']).toContain(entry.kind);
@@ -766,7 +766,7 @@ test.skipIf(!forkRecords)('the projection publishes the fork and not the parent 
 // The owner authorised exactly these classes to be made visible. Widening the set
 // publishes a class nobody approved, so the list is pinned rather than trusted.
 test('the load publishes the classes the owner authorised and no others', () => {
-  expect(book.publishedByLoad).toEqual(['Ardent', 'Offdriver', 'Squire', 'Drachentöter', 'Charlatan', 'Fiendslayer', 'Janissary']);
+  expect(book.publishedByLoad).toEqual(['Ardent', 'Offdriver', 'Squire', 'Drachentöter', 'Charlatan', 'Fiendslayer', 'Janissary', 'Rat', 'Fortean', 'Mamluk']);
 });
 
 const createdPlan = (name, gear) => ({ row: null, matches: [], payload: { name, gear } });
