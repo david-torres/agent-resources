@@ -1271,4 +1271,88 @@ document.addEventListener('alpine:init', () => {
       });
     }
   }));
+
+  // Appearance page. Theme (public/js/theme.js) owns storage and CSS; this
+  // component owns the editable draft and the live preview. It never sends
+  // anything to the server: custom themes are a browser-local preference.
+  Alpine.data('themeStudio', () => ({
+    selected: 'lux',
+    themes: [],
+    draft: null,
+    error: '',
+    colorFields: [],
+
+    init() {
+      this.colorFields = window.Theme ? window.Theme.COLOR_FIELDS : [];
+      this.selected = window.Theme ? window.Theme.active() : 'lux';
+      this.refresh();
+    },
+
+    refresh() {
+      this.themes = window.Theme ? window.Theme.listCustom() : [];
+    },
+
+    apply(key) {
+      if (!window.Theme) return;
+      // Choosing a theme ends any edit in progress; the preview it was
+      // showing would otherwise be replaced on the next keystroke.
+      this.draft = null;
+      this.selected = window.Theme.apply(key);
+      this.error = '';
+    },
+
+    startNew() {
+      this.error = '';
+      this.draft = { name: '', colors: window.Theme.currentPalette() };
+      this.preview();
+    },
+
+    edit(theme) {
+      this.error = '';
+      this.draft = { id: theme.id, name: theme.name, colors: { ...theme.colors } };
+      this.preview();
+    },
+
+    preview() {
+      if (!this.draft) return;
+      try {
+        window.Theme.preview(this.draft.colors);
+        this.error = '';
+      } catch (err) {
+        this.error = err.message;
+      }
+    },
+
+    resetColors() {
+      if (!this.draft) return;
+      this.draft.colors = window.Theme.defaultPalette();
+      this.preview();
+    },
+
+    save() {
+      if (!this.draft) return;
+      try {
+        const saved = window.Theme.saveCustom(this.draft);
+        this.draft = null;
+        this.refresh();
+        this.apply('custom:' + saved.id);
+      } catch (err) {
+        this.error = err.message;
+      }
+    },
+
+    remove(id) {
+      const wasActive = this.selected === 'custom:' + id;
+      window.Theme.removeCustom(id);
+      if (wasActive) this.apply('lux');
+      this.refresh();
+    },
+
+    // Cancelling an edit must undo the preview and restore the applied theme.
+    cancel() {
+      this.draft = null;
+      this.error = '';
+      this.apply(this.selected);
+    }
+  }));
 });

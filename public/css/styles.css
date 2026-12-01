@@ -107,35 +107,35 @@
 }
 
 .app-table th {
-  color: #5f6b7a !important;
+  color: var(--app-text-weak) !important;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  border-bottom: 1px solid #d7dde5;
+  border-bottom: 1px solid var(--app-border);
 }
 
 .app-table td,
 .app-table td .has-text-grey,
 .app-table td a:not(.button) {
-  color: #2f3742 !important;
+  color: var(--app-text) !important;
 }
 
 .app-table td {
   vertical-align: middle;
-  border-color: #e6eaf0;
+  border-color: var(--app-border);
 }
 
 .app-table tbody tr {
-  background-color: #ffffff;
+  background-color: var(--app-surface);
 }
 
 .app-table tbody tr:nth-child(even) {
-  background-color: #f7f9fc;
+  background-color: var(--app-surface-alt);
 }
 
 .app-table.is-hoverable tbody tr:not(.is-selected):hover {
-  background-color: #eef3f8;
+  background-color: var(--app-hover);
 }
 
 .subtitle {
@@ -2026,4 +2026,61 @@ td > .stat-value[data-tooltip-markdown] { text-decoration: underline dotted; }
 }
 .ability-perks-list strong {
   color: var(--bulma-text-strong);
+}
+
+/* Appearance page ------------------------------------------------------- */
+.theme-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.theme-card {
+  background-color: var(--app-surface);
+  border: 2px solid var(--app-border);
+  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.75rem;
+}
+
+.theme-card.is-selected {
+  border-color: var(--app-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-primary) 30%, transparent);
+}
+
+.theme-card .theme-swatch {
+  margin-bottom: 0.375rem;
+}
+
+.theme-card .buttons {
+  margin-bottom: 0;
+  margin-top: auto;
+}
+
+.theme-color-grid {
+  display: grid;
+  gap: 0.75rem 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+
+.theme-color-grid input[type="color"] {
+  background-color: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 0.25rem;
+  cursor: pointer;
+  height: 2.25rem;
+  padding: 0;
+  width: 100%;
+}
+
+.theme-studio {
+  border: 1px solid var(--app-border);
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+
+.theme-studio .help {
+  max-width: 42rem;
 }

@@ -12,6 +12,7 @@ games, and more!
   - [Manual installation](#manual-installation)
 - [Database Setup](#database-setup)
 - [Usage](#usage)
+  - [Themes](#themes)
 - [Reporting bugs from the app](#reporting-bugs-from-the-app)
 - [Dependencies](#dependencies)
 - [Enclave](#enclave)
@@ -293,6 +294,33 @@ To start the application in production mode:
 ```sh
 bun run start
 ```
+
+### Themes
+
+The palette icon in the navbar opens **Appearance** (`/settings/appearance`).
+Everyone -- signed in or not -- can switch between the bundled themes:
+
+| Theme | Scheme |
+| --- | --- |
+| Lux | light (the original look) |
+| Parchment | light, warm paper tones |
+| Midnight | dark navy |
+| High Contrast | light, heavy borders and a loud focus ring |
+
+The choice is stored in `localStorage` under `agentResources.theme` and is
+applied before first paint by `public/js/theme.js`, so there is no flash of the
+wrong theme.
+
+Custom themes are built on the Appearance page from nine palette colors. They
+are stored in `localStorage` (`agentResources.customThemes`) and applied as
+inline CSS custom properties on `<html>`. There is no upload endpoint and no
+account sync: a custom theme exists only in the browser that built it. A
+themed palette only accepts hex colors, so user input can never inject CSS.
+
+To add a built-in theme, add an entry to `util/themes.js` (id, name,
+description, scheme) and a `:root[data-theme="<id>"]` block of variable values
+to `public/css/themes.css`, plus a `[data-theme-swatch="<id>"]` line for the
+Appearance card preview. The shared rules in `themes.css` do the rest.
 
 ### Tests
 

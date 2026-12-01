@@ -66,7 +66,11 @@ const CLIENT_ONLY = new Set([
   // for every render, not a lost `checked` attribute.
   'views/partials/feedback-widget.handlebars::feedback-screenshot',
   'views/partials/feedback-widget.handlebars::feedback-browser-info',
-  'views/partials/feedback-widget.handlebars::feedback-console-log'
+  'views/partials/feedback-widget.handlebars::feedback-console-log',
+  // The appearance editor's theme name is a browser-only draft. Custom
+  // themes live in localStorage and are never rendered by the server, so
+  // there is no server value this field could drop.
+  'views/settings-appearance.handlebars::theme-name'
 ]);
 
 const seen = new Set();

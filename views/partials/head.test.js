@@ -53,3 +53,26 @@ test('htmx settle runs synchronously so it cannot clobber Alpine', () => {
   expect(config.defaultSettleDelay).toBe(0);
   expect(config.includeIndicatorStyles).toBe(false);
 });
+
+test('the theme stylesheet loads after styles.css so it can override Lux', () => {
+  const src = head();
+  const styles = src.indexOf('/css/styles.css');
+  const themes = src.indexOf('/css/themes.css');
+  expect(styles).toBeGreaterThan(-1);
+  expect(themes).toBeGreaterThan(styles);
+});
+
+test('the theme boot script is synchronous and runs before first paint', () => {
+  const src = head();
+  const tag = src.split('\n').find(line => line.includes('src="/js/theme.js"'));
+  expect(tag).toBeDefined();
+  // A deferred script would let the default theme paint before the saved one
+  // is applied; theme.js must run as a normal, parser-blocking head script.
+  expect(tag).not.toContain('defer');
+  expect(tag).not.toContain('async');
+  expect(src.indexOf('/js/theme.js')).toBeLessThan(src.indexOf('/js/app.js'));
+});
+
+test('the built-in theme ids are exposed to the client for validation', () => {
+  expect(head()).toContain('<meta name="theme-ids" content="{{themeIds}}">');
+});

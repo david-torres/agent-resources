@@ -26,8 +26,10 @@ const { router: oauthMetadataRoutes } = require('./routes/oauth-metadata');
 const botLinkRoutes = require('./routes/bot-link');
 const oauthRoutes = require('./routes/oauth');
 const feedbackRoutes = require('./routes/feedback');
+const settingsRoutes = require('./routes/settings');
 const { loadNavItems } = require('./util/nav-loader');
 const { openGraphDefaults } = require('./util/open-graph');
+const { THEME_IDS } = require('./util/themes');
 const { isGithubConfigured } = require('./services/feedback/github');
 
 // Spread wholesale so a helper added to util/handlebars cannot silently go
@@ -60,6 +62,8 @@ const createApp = () => {
   app.use((req, res, next) => {
     res.locals.supabaseUrl = process.env.SUPABASE_URL;
     res.locals.supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+    // Read by public/js/theme.js to validate a stored built-in theme id.
+    res.locals.themeIds = THEME_IDS.join(',');
     // The reporter widget is only rendered when a report could actually be
     // filed, so an unconfigured deploy shows no button rather than one that
     // fails on submit.
@@ -90,6 +94,7 @@ const createApp = () => {
   app.use('/link/bot', botLinkRoutes);
   app.use('/oauth', oauthRoutes);
   app.use('/feedback', feedbackRoutes);
+  app.use('/settings', settingsRoutes);
   app.use('/api/agent', agentRoutes);
   app.use('/api/mcp', mcpRoutes);
 

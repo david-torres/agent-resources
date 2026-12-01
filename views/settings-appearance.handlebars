@@ -1,0 +1,94 @@
+{{> breadcrumbs}}
+<h2 class="title is-2">Appearance</h2>
+<p class="subtitle is-6">
+  Pick a built-in theme, or build one of your own. Your choice is remembered in this browser.
+  Custom themes never leave it &mdash; there is no upload and no account sync.
+</p>
+
+<div id="theme-settings" x-data="themeStudio()">
+  <h3 class="title is-4">Built-in themes</h3>
+  <div class="theme-grid" role="group" aria-label="Built-in themes">
+    {{#each themes}}
+    <div class="theme-card" :class="{ 'is-selected': selected === '{{this.id}}' }">
+      <div class="theme-swatch" data-theme-swatch="{{this.id}}" aria-hidden="true">
+        <span class="theme-swatch-bar"></span>
+        <span class="theme-swatch-surface"></span>
+        <span class="theme-swatch-accent"></span>
+      </div>
+      <p class="has-text-weight-bold">{{this.name}}</p>
+      <p class="is-size-7">{{this.description}}</p>
+      <div class="buttons">
+        <button type="button" class="button is-small is-primary"
+                @click="apply('{{this.id}}')"
+                x-text="selected === '{{this.id}}' ? 'Applied' : 'Apply'"></button>
+      </div>
+    </div>
+    {{/each}}
+  </div>
+
+  <div class="level mt-6 mb-3">
+    <div class="level-left">
+      <h3 class="title is-4 mb-0">Your themes</h3>
+    </div>
+    <div class="level-right">
+      <button type="button" class="button is-primary" @click="startNew()" x-show="!draft">Build a theme</button>
+    </div>
+  </div>
+  <p class="help mb-4">Stored locally in this browser only. Clearing site data removes them.</p>
+
+  <p class="notification is-warning is-light" x-show="error" x-text="error" x-cloak></p>
+
+  <div class="theme-grid" x-show="themes.length > 0">
+    <template x-for="theme in themes" :key="theme.id">
+      <div class="theme-card" :class="{ 'is-selected': selected === 'custom:' + theme.id }">
+        <div class="theme-swatch" :style="'background:' + theme.colors.background" aria-hidden="true">
+          <span class="theme-swatch-bar" :style="'background:' + theme.colors.navbar"></span>
+          <span class="theme-swatch-surface" :style="'background:' + theme.colors.surface + ';border-color:' + theme.colors.primary"></span>
+          <span class="theme-swatch-accent" :style="'background:' + theme.colors.primary"></span>
+        </div>
+        <p class="has-text-weight-bold" x-text="theme.name"></p>
+        <div class="buttons">
+          <button type="button" class="button is-small is-primary"
+                  @click="apply('custom:' + theme.id)"
+                  x-text="selected === 'custom:' + theme.id ? 'Applied' : 'Apply'"></button>
+          <button type="button" class="button is-small" @click="edit(theme)">Edit</button>
+          <button type="button" class="button is-small is-danger is-light" @click="remove(theme.id)">Delete</button>
+        </div>
+      </div>
+    </template>
+  </div>
+  <p class="notification is-light" x-show="themes.length === 0" x-cloak>
+    You have not built a theme yet. Pick <strong>Build a theme</strong> to start from the current palette.
+  </p>
+
+  <template x-if="draft">
+    <div class="theme-studio mt-5">
+      <h4 class="title is-5" x-text="draft.id ? 'Edit theme' : 'Build a theme'"></h4>
+      <div class="field">
+        <label class="label" for="theme-name">Theme name</label>
+        <div class="control">
+          <input class="input" id="theme-name" type="text" maxlength="40"
+                 placeholder="My table theme" x-model="draft.name">
+        </div>
+      </div>
+
+      <div class="theme-color-grid">
+        <template x-for="field in colorFields" :key="field.key">
+          <div class="field">
+            <label class="label is-small" :for="'theme-color-' + field.key" x-text="field.label"></label>
+            <input type="color" :id="'theme-color-' + field.key"
+                   :value="draft.colors[field.key]"
+                   @input="draft.colors[field.key] = $event.target.value; preview()">
+          </div>
+        </template>
+      </div>
+
+      <div class="buttons mt-5">
+        <button type="button" class="button is-primary" @click="save()">Save and apply</button>
+        <button type="button" class="button" @click="cancel()">Cancel</button>
+        <button type="button" class="button is-light" @click="resetColors()">Reset colors</button>
+      </div>
+      <p class="help">Changes preview immediately. Nothing is saved until you press Save and apply.</p>
+    </div>
+  </template>
+</div>

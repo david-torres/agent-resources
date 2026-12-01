@@ -1,0 +1,636 @@
+/* Themes.
+ *
+ * Loaded after styles.css, so it can normalise Bulmaswatch Lux's hardcoded
+ * component colors onto a small set of custom properties. Every built-in
+ * theme is a block of variable values; the shared rules at the bottom are the
+ * only place that knows about selectors. A custom theme built on the
+ * Appearance page is applied by public/js/theme.js as inline custom
+ * properties on <html>, which win over any stylesheet value here.
+ *
+ * Selectors are scoped to `:root[data-theme]` (theme.js always sets the
+ * attribute) so a page without JavaScript keeps the original Lux styling.
+ */
+
+/* -------------------------------------------------------------------------
+ * Default palette (Lux). These are the values the app shipped with.
+ * ---------------------------------------------------------------------- */
+:root {
+  --app-bg: #ffffff;
+  --app-surface: #ffffff;
+  --app-surface-alt: #fafafa;
+  --app-hover: #eef3f8;
+  --app-border: #dbdbdb;
+  --app-text: #4a4a4a;
+  --app-text-weak: #7a7a7a;
+  --app-heading: #363636;
+  --app-link: #7f888f;
+  --app-primary: #3298dc;
+  --app-primary-text: #ffffff;
+  --app-navbar-bg: #363636;
+  --app-navbar-text: #ffffff;
+  --app-code-bg: #f5f5f5;
+  --app-code-text: #d9534f;
+
+  /* Wizard surfaces; styles.css uses these with matching fallbacks. */
+  --wizard-card: #ffffff;
+  --wizard-muted: #7a7a7a;
+}
+
+
+
+/* -------------------------------------------------------------------------
+ * Parchment: warm paper, ink-brown, muted copper accent.
+ * ---------------------------------------------------------------------- */
+:root[data-theme="parchment"] {
+  --app-bg: #f5efe2;
+  --app-surface: #fffaf0;
+  --app-surface-alt: #ece2cd;
+  --app-hover: #e6d9bf;
+  --app-border: #cbb894;
+  --app-text: #3f3628;
+  --app-text-weak: #7a6a52;
+  --app-heading: #2a2218;
+  --app-link: #7a4b1e;
+  --app-primary: #a45a22;
+  --app-primary-text: #ffffff;
+  --app-navbar-bg: #3b3125;
+  --app-navbar-text: #f7f0e2;
+  --app-code-bg: #ece2cd;
+  --app-code-text: #8a3a24;
+
+  --wizard-card: #fffaf0;
+  --wizard-muted: #7a6a52;
+  --wizard-accent: #a45a22;
+  --wizard-accent-rgb: 164, 90, 34;
+
+  --bulma-scheme-h: 39deg;
+  --bulma-scheme-s: 30%;
+  --bulma-scheme-main-l: 92%;
+  --bulma-scheme-main-bis-l: 97%;
+  --bulma-scheme-main-ter-l: 88%;
+  --bulma-background-l: 88%;
+  --bulma-border-l: 76%;
+  --bulma-border-weak-l: 86%;
+  --bulma-text-l: 21%;
+  --bulma-text-strong-l: 12%;
+  --bulma-text-title-l: 8%;
+  --bulma-text-weak-l: 40%;
+  --bulma-primary-h: 25deg;
+  --bulma-primary-s: 66%;
+  --bulma-primary-l: 39%;
+  --bulma-link-h: 25deg;
+  --bulma-link-s: 54%;
+  --bulma-link-l: 30%;
+  --bulma-primary-on-scheme-l: 30%;
+  --bulma-link-on-scheme-l: 30%;
+
+  --wizard-stat-class: #2a2218;
+  --wizard-stat-user: #3f3628;
+  --wizard-stat-user-edge: #5f5341;
+  --wizard-stat-empty: #ece2cd;
+  --wizard-stat-empty-hover: #dccdb0;
+  --wizard-stat-preview: #cbb894;
+
+}
+
+/* -------------------------------------------------------------------------
+ * Midnight: dark navy surfaces with a cool blue accent.
+ * ---------------------------------------------------------------------- */
+:root[data-theme="midnight"] {
+  --app-bg: #0f1620;
+  --app-surface: #16202c;
+  --app-surface-alt: #1d2a38;
+  --app-hover: #223242;
+  --app-border: #2b3a4a;
+  --app-text: #d7e2ec;
+  --app-text-weak: #93a4b5;
+  --app-heading: #f2f7fb;
+  --app-link: #7cc4ff;
+  --app-primary: #4fa8e8;
+  --app-primary-text: #08121c;
+  --app-navbar-bg: #0a1018;
+  --app-navbar-text: #e8f1f8;
+  --app-code-bg: #0a1018;
+  --app-code-text: #ff9d8a;
+
+  --wizard-card: #16202c;
+  --wizard-muted: #93a4b5;
+  --wizard-accent: #4fa8e8;
+  --wizard-accent-rgb: 79, 168, 232;
+
+  --bulma-scheme-h: 210deg;
+  --bulma-scheme-s: 27%;
+  --bulma-scheme-main-l: 9%;
+  --bulma-scheme-main-bis-l: 12%;
+  --bulma-scheme-main-ter-l: 15%;
+  --bulma-background-l: 15%;
+  --bulma-border-l: 21%;
+  --bulma-border-weak-l: 17%;
+  --bulma-text-l: 87%;
+  --bulma-text-strong-l: 96%;
+  --bulma-text-title-l: 97%;
+  --bulma-text-weak-l: 55%;
+  --bulma-scheme-invert-l: 96%;
+  --bulma-scheme-invert-bis-l: 98%;
+  --bulma-scheme-invert-ter-l: 92%;
+  --bulma-hover-background-l-delta: 5%;
+  --bulma-active-background-l-delta: 10%;
+  --bulma-hover-border-l-delta: 8%;
+  --bulma-active-border-l-delta: 16%;
+  --bulma-hover-color-l-delta: 5%;
+  --bulma-active-color-l-delta: 10%;
+  --bulma-primary-h: 205deg;
+  --bulma-primary-s: 75%;
+  --bulma-primary-l: 61%;
+  --bulma-link-h: 204deg;
+  --bulma-link-s: 100%;
+  --bulma-link-l: 74%;
+  --bulma-primary-on-scheme-l: 73%;
+  --bulma-link-on-scheme-l: 73%;
+  --bulma-info-on-scheme-l: 70%;
+  --bulma-success-on-scheme-l: 70%;
+  --bulma-warning-on-scheme-l: 70%;
+  --bulma-danger-on-scheme-l: 70%;
+
+  --wizard-stat-class: #f2f7fb;
+  --wizard-stat-user: #b9c8d6;
+  --wizard-stat-user-edge: #93a4b5;
+  --wizard-stat-empty: #1d2a38;
+  --wizard-stat-empty-hover: #2b3a4a;
+  --wizard-stat-preview: #2b3a4a;
+
+}
+
+/* -------------------------------------------------------------------------
+ * High contrast: black on white, heavier borders, loud focus ring.
+ * ---------------------------------------------------------------------- */
+:root[data-theme="contrast"] {
+  --app-bg: #ffffff;
+  --app-surface: #ffffff;
+  --app-surface-alt: #f0f0f0;
+  --app-hover: #e0e0e0;
+  --app-border: #111111;
+  --app-text: #111111;
+  --app-text-weak: #333333;
+  --app-heading: #000000;
+  --app-link: #0000cc;
+  --app-primary: #003f8f;
+  --app-primary-text: #ffffff;
+  --app-navbar-bg: #000000;
+  --app-navbar-text: #ffffff;
+  --app-code-bg: #f0f0f0;
+  --app-code-text: #8a0000;
+
+  --wizard-card: #ffffff;
+  --wizard-muted: #333333;
+  --wizard-accent: #003f8f;
+  --wizard-accent-rgb: 0, 63, 143;
+
+  --bulma-scheme-h: 0deg;
+  --bulma-scheme-s: 0%;
+  --bulma-scheme-main-l: 100%;
+  --bulma-scheme-main-bis-l: 100%;
+  --bulma-scheme-main-ter-l: 94%;
+  --bulma-background-l: 94%;
+  --bulma-border-l: 0%;
+  --bulma-border-weak-l: 20%;
+  --bulma-text-l: 7%;
+  --bulma-text-strong-l: 0%;
+  --bulma-text-title-l: 0%;
+  --bulma-text-weak-l: 20%;
+  --bulma-primary-h: 211deg;
+  --bulma-primary-s: 100%;
+  --bulma-primary-l: 28%;
+  --bulma-link-h: 240deg;
+  --bulma-link-s: 100%;
+  --bulma-link-l: 40%;
+  --bulma-primary-on-scheme-l: 20%;
+  --bulma-link-on-scheme-l: 30%;
+
+  --wizard-stat-class: #000000;
+  --wizard-stat-user: #111111;
+  --wizard-stat-user-edge: #000000;
+  --wizard-stat-empty: #f0f0f0;
+  --wizard-stat-empty-hover: #d0d0d0;
+  --wizard-stat-preview: #666666;
+
+}
+
+/* -------------------------------------------------------------------------
+ * Shared theme layer. Every rule here is driven by the variables above, so a
+ * new built-in theme is only a new block of values.
+ * ---------------------------------------------------------------------- */
+
+:root[data-theme] body {
+  background-color: var(--app-bg);
+  color: var(--app-text);
+}
+
+:root[data-theme] .title,
+:root[data-theme] .subtitle,
+:root[data-theme] .label,
+:root[data-theme] .modal-card-title,
+:root[data-theme] .menu-label,
+:root[data-theme] h1,
+:root[data-theme] h2,
+:root[data-theme] h3,
+:root[data-theme] h4,
+:root[data-theme] h5,
+:root[data-theme] h6 {
+  color: var(--app-heading);
+}
+
+:root[data-theme] .subtitle {
+  color: var(--app-text-weak);
+}
+
+:root[data-theme] a:not(.button):not(.navbar-item):not(.navbar-link):not(.dropdown-item):not(.pagination-link):not(.pagination-next):not(.pagination-previous):not(.tag):not([class*="has-text-"]) {
+  color: var(--app-link);
+}
+
+:root[data-theme] a:not(.button):not(.navbar-item):not(.navbar-link):not(.dropdown-item):not(.tag):not([class*="has-text-"]):hover {
+  color: var(--app-primary);
+}
+
+:root[data-theme] ::selection {
+  background-color: var(--app-primary);
+  color: var(--app-primary-text);
+}
+
+/* Surfaces --------------------------------------------------------------- */
+:root[data-theme] .box,
+:root[data-theme] .card,
+:root[data-theme] .panel,
+:root[data-theme] .modal-card,
+:root[data-theme] .message,
+:root[data-theme] .dropdown-content,
+:root[data-theme] .menu,
+:root[data-theme] .hero.is-light {
+  background-color: var(--app-surface);
+  color: var(--app-text);
+}
+
+:root[data-theme] .box,
+:root[data-theme] .card,
+:root[data-theme] .panel,
+:root[data-theme] .modal-card {
+  border-color: var(--app-border);
+}
+
+:root[data-theme] .card-header,
+:root[data-theme] .card-footer,
+:root[data-theme] .panel-heading,
+:root[data-theme] .panel-block,
+:root[data-theme] .panel-tabs a {
+  background-color: transparent;
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+:root[data-theme] .card-header-title {
+  color: var(--app-heading);
+}
+
+:root[data-theme] .card-footer-item + .card-footer-item {
+  border-left-color: var(--app-border);
+}
+
+:root[data-theme] .footer {
+  background-color: var(--app-surface-alt);
+  color: var(--app-text);
+}
+
+:root[data-theme] .footer a {
+  color: var(--app-link);
+}
+
+/* Navigation ------------------------------------------------------------- */
+:root[data-theme] .navbar.is-dark {
+  background-color: var(--app-navbar-bg);
+  color: var(--app-navbar-text);
+}
+
+:root[data-theme] .navbar.is-dark .navbar-item,
+:root[data-theme] .navbar.is-dark .navbar-link,
+:root[data-theme] .navbar.is-dark .navbar-brand .navbar-item,
+:root[data-theme] .navbar.is-dark .navbar-burger {
+  color: var(--app-navbar-text);
+}
+
+:root[data-theme] .navbar.is-dark .navbar-item:hover,
+:root[data-theme] .navbar.is-dark .navbar-link:hover {
+  background-color: rgba(128, 128, 128, 0.18);
+  color: var(--app-navbar-text);
+}
+
+:root[data-theme] .navbar.is-dark .navbar-item.is-active,
+:root[data-theme] .navbar.is-dark .navbar-link.is-active {
+  color: var(--app-navbar-text);
+}
+
+:root[data-theme] .navbar-dropdown {
+  background-color: var(--app-surface);
+  border-top-color: var(--app-border);
+}
+
+:root[data-theme] .navbar-dropdown .navbar-item {
+  color: var(--app-text);
+}
+
+:root[data-theme] .navbar-dropdown .navbar-item:hover {
+  background-color: var(--app-surface-alt);
+  color: var(--app-heading);
+}
+
+:root[data-theme] .navbar.is-dark .button.is-light {
+  background-color: transparent;
+  border-color: currentColor;
+  color: var(--app-navbar-text);
+}
+
+/* Buttons ---------------------------------------------------------------- */
+:root[data-theme] .button {
+  background-color: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-heading);
+}
+
+:root[data-theme] .button:hover,
+:root[data-theme] .button.is-hovered {
+  border-color: var(--app-text-weak);
+  color: var(--app-heading);
+}
+
+:root[data-theme] .button.is-primary,
+:root[data-theme] .button.is-link {
+  background-color: var(--app-primary);
+  border-color: var(--app-primary);
+  color: var(--app-primary-text);
+}
+
+:root[data-theme] .button.is-primary:hover,
+:root[data-theme] .button.is-link:hover {
+  filter: brightness(1.08);
+}
+
+:root[data-theme] .button.is-light {
+  background-color: var(--app-surface-alt);
+  border-color: var(--app-border);
+  color: var(--app-heading);
+}
+
+:root[data-theme] .button.is-dark {
+  background-color: var(--app-navbar-bg);
+  border-color: var(--app-navbar-bg);
+  color: var(--app-navbar-text);
+}
+
+:root[data-theme] .button.is-white {
+  background-color: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-heading);
+}
+
+:root[data-theme] .button.is-text {
+  background-color: transparent;
+  color: var(--app-text);
+}
+
+/* Form controls ---------------------------------------------------------- */
+:root[data-theme] .input,
+:root[data-theme] .textarea,
+:root[data-theme] .select select,
+:root[data-theme] .file-cta,
+:root[data-theme] .file-name {
+  background-color: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+:root[data-theme] .input::placeholder,
+:root[data-theme] .textarea::placeholder {
+  color: var(--app-text-weak);
+}
+
+:root[data-theme] .select:not(.is-multiple):not(.is-loading)::after {
+  border-color: var(--app-text);
+}
+
+:root[data-theme] .select option {
+  background-color: var(--app-surface);
+  color: var(--app-text);
+}
+
+:root[data-theme] .help {
+  color: var(--app-text-weak);
+}
+
+/* Tables ----------------------------------------------------------------- */
+:root[data-theme] .table {
+  background-color: var(--app-surface);
+  color: var(--app-text);
+}
+
+:root[data-theme] .table th {
+  border-color: var(--app-border);
+  color: var(--app-text-weak) !important;
+}
+
+:root[data-theme] .table td {
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+:root[data-theme] .table thead td,
+:root[data-theme] .table thead th {
+  border-color: var(--app-border);
+}
+
+:root[data-theme] .table.is-striped tbody tr:not(.is-selected):nth-child(even) {
+  background-color: var(--app-surface-alt);
+}
+
+:root[data-theme] .table.is-hoverable tbody tr:not(.is-selected):hover {
+  background-color: var(--app-surface-alt);
+}
+
+/* Notifications and tags ------------------------------------------------- */
+:root[data-theme] .notification {
+  background-color: var(--app-surface-alt);
+  color: var(--app-text);
+}
+
+:root[data-theme] .notification.is-light {
+  background-color: var(--app-surface-alt);
+  color: var(--app-text);
+}
+
+:root[data-theme] .notification.is-primary.is-light {
+  background-color: var(--app-surface-alt);
+  color: var(--bulma-primary-on-scheme);
+}
+
+:root[data-theme] .notification.is-link.is-light {
+  background-color: var(--app-surface-alt);
+  color: var(--bulma-link-on-scheme);
+}
+
+:root[data-theme] .notification.is-info.is-light {
+  background-color: var(--app-surface-alt);
+  color: var(--bulma-info-on-scheme);
+}
+
+:root[data-theme] .notification.is-success.is-light {
+  background-color: var(--app-surface-alt);
+  color: var(--bulma-success-on-scheme);
+}
+
+:root[data-theme] .notification.is-warning.is-light {
+  background-color: var(--app-surface-alt);
+  color: var(--bulma-warning-on-scheme);
+}
+
+:root[data-theme] .notification.is-danger.is-light {
+  background-color: var(--app-surface-alt);
+  color: var(--bulma-danger-on-scheme);
+}
+
+:root[data-theme] .tag.is-light {
+  background-color: var(--app-surface-alt);
+  color: var(--app-text);
+}
+
+/* Menus, tabs, pagination ------------------------------------------------ */
+:root[data-theme] .menu-list a {
+  color: var(--app-text);
+}
+
+:root[data-theme] .menu-list a:hover {
+  background-color: var(--app-surface-alt);
+  color: var(--app-heading);
+}
+
+:root[data-theme] .menu-list a.is-active {
+  background-color: var(--app-primary);
+  color: var(--app-primary-text);
+}
+
+:root[data-theme] .tabs a {
+  border-bottom-color: var(--app-border);
+  color: var(--app-text);
+}
+
+:root[data-theme] .tabs a:hover {
+  border-bottom-color: var(--app-heading);
+  color: var(--app-heading);
+}
+
+:root[data-theme] .tabs li.is-active a {
+  border-bottom-color: var(--app-primary);
+  color: var(--app-primary);
+}
+
+:root[data-theme] .pagination-link,
+:root[data-theme] .pagination-next,
+:root[data-theme] .pagination-previous {
+  background-color: var(--app-surface);
+  border-color: var(--app-border);
+  color: var(--app-text);
+}
+
+:root[data-theme] .pagination-link.is-current {
+  background-color: var(--app-primary);
+  border-color: var(--app-primary);
+  color: var(--app-primary-text);
+}
+
+:root[data-theme] .breadcrumb a {
+  color: var(--app-link);
+}
+
+:root[data-theme] .breadcrumb li.is-active a {
+  color: var(--app-heading);
+}
+
+/* Modals ----------------------------------------------------------------- */
+:root[data-theme] .modal-card-head,
+:root[data-theme] .modal-card-foot {
+  background-color: var(--app-surface-alt);
+  border-color: var(--app-border);
+}
+
+:root[data-theme] .modal-background {
+  background-color: rgba(10, 10, 10, 0.65);
+}
+
+/* Code, rules, dividers -------------------------------------------------- */
+:root[data-theme] code,
+:root[data-theme] pre {
+  background-color: var(--app-code-bg);
+  color: var(--app-code-text);
+}
+
+:root[data-theme] hr {
+  background-color: var(--app-border);
+}
+
+/* High-contrast extras --------------------------------------------------- */
+:root[data-theme="contrast"] .button,
+:root[data-theme="contrast"] .input,
+:root[data-theme="contrast"] .textarea,
+:root[data-theme="contrast"] .select select,
+:root[data-theme="contrast"] .box,
+:root[data-theme="contrast"] .card,
+:root[data-theme="contrast"] .table td,
+:root[data-theme="contrast"] .table th {
+  border-width: 2px;
+}
+
+:root[data-theme="contrast"] :focus-visible {
+  outline: 3px solid #ffbf00;
+  outline-offset: 2px;
+}
+
+/* Theme swatches (Appearance page) ---------------------------------------- */
+.theme-swatch {
+  align-items: flex-end;
+  background: var(--swatch-bg, #ffffff);
+  border: 1px solid var(--swatch-navbar, #cccccc);
+  border-radius: var(--bulma-radius, 0.375rem);
+  display: flex;
+  height: 4.5rem;
+  overflow: hidden;
+  padding: 0.375rem;
+  position: relative;
+}
+
+[data-theme-swatch="lux"] { --swatch-bg: #ffffff; --swatch-surface: #ffffff; --swatch-accent: #3298dc; --swatch-navbar: #363636; }
+[data-theme-swatch="parchment"] { --swatch-bg: #f5efe2; --swatch-surface: #fffaf0; --swatch-accent: #a45a22; --swatch-navbar: #3b3125; }
+[data-theme-swatch="midnight"] { --swatch-bg: #0f1620; --swatch-surface: #16202c; --swatch-accent: #4fa8e8; --swatch-navbar: #0a1018; }
+[data-theme-swatch="contrast"] { --swatch-bg: #ffffff; --swatch-surface: #ffffff; --swatch-accent: #003f8f; --swatch-navbar: #000000; }
+
+.theme-swatch-bar {
+  background: var(--swatch-navbar, #363636);
+  border-radius: 2px 2px 0 0;
+  bottom: 0.375rem;
+  height: 1.5rem;
+  left: 0.375rem;
+  position: absolute;
+  right: 0.375rem;
+}
+
+.theme-swatch-surface {
+  background: var(--swatch-surface, #ffffff);
+  border: 1px solid var(--swatch-accent, #3298dc);
+  border-radius: 2px;
+  height: 2rem;
+  margin-left: 1rem;
+  width: 55%;
+}
+
+.theme-swatch-accent {
+  background: var(--swatch-accent, #3298dc);
+  border-radius: 2px;
+  height: 0.75rem;
+  width: 1.5rem;
+}
