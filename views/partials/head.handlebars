@@ -51,7 +51,7 @@
   <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.15.12/dist/cdn.min.js" integrity="sha384-pb6hrQvo4s23cEUFtj0CZkzGE3jyK3pj26RIupXXxhSrrcUA/Cn0lZgcCrGH0t6L" crossorigin="anonymous" defer></script>
   <script>
     document.addEventListener('DOMContentLoaded', function() {
-      App.init("{{supabaseUrl}}", "{{supabaseKey}}");
+      App.init("{{supabaseUrl}}", "{{supabaseKey}}", {{#if mockData}}true{{else}}false{{/if}});
     });
   </script>
 </head>

@@ -1,0 +1,14 @@
+node_modules
+.git
+.github
+.cursor
+.tickets
+docs
+e2e
+supabase
+test
+Dockerfile
+.dockerignore
+playwright.config.js
+*.md
+*.log

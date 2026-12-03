@@ -3,6 +3,8 @@ const App = (function (document, supabase, htmx) {
   let authToken = null;
   let refreshToken = null;
   let isInitialized = false;
+  let mockModeEnabled = false;
+  let mockSession = null;
 
   let calendar;
 
@@ -944,10 +946,34 @@ const App = (function (document, supabase, htmx) {
     });
   };
 
-  function init(supabaseUrl, supabaseKey) {
+  // In local mock mode there is no GoTrue to talk to. A tiny in-browser
+  // client keeps the normal auth-state plumbing working with a fake session,
+  // so /auth and /auth/check redirect instead of hanging on getSession().
+  const createMockClient = (session) => ({
+    auth: {
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } }, error: null }),
+      getSession: async () => ({ data: { session }, error: null }),
+      getUser: async () => ({ data: { user: session.user }, error: null }),
+      signInWithPassword: async () => ({ data: { user: session.user, session }, error: null }),
+      signUp: async () => ({ data: { user: session.user, session }, error: null }),
+      signOut: async () => ({ error: null })
+    }
+  });
+
+  function init(supabaseUrl, supabaseKey, mockMode = false) {
     const start = async function () {
       if (isInitialized) return;
       isInitialized = true;
+      mockModeEnabled = Boolean(mockMode);
+      if (mockModeEnabled) {
+        mockSession = {
+          access_token: 'mock-auto-token',
+          refresh_token: 'mock-refresh-token',
+          token_type: 'bearer',
+          expires_in: 3600,
+          user: { id: 'user-1', email: 'mock-admin@testing.local' }
+        };
+      }
 
       // System message visibility control
       (function () {
@@ -961,7 +987,9 @@ const App = (function (document, supabase, htmx) {
         }
       })();
       // initialize supabase client
-      supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+      supabaseClient = mockModeEnabled
+        ? createMockClient(mockSession)
+        : supabase.createClient(supabaseUrl, supabaseKey);
       // This subscription handles only the LIVE auth events. supabase-js
       // also emits INITIAL_SESSION to every subscriber once it finishes
       // initializing (onAuthStateChange fires an async IIFE ->
@@ -1695,7 +1723,11 @@ const App = (function (document, supabase, htmx) {
       const el = document.getElementById('system-banner');
       if (el) el.remove();
     },
-    checkSessionNow: async () => { if (supabaseClient) { await supabaseClient.auth.getSession(); } },
+    checkSessionNow: async () => {
+      if (!supabaseClient) return;
+      if (mockModeEnabled) return _handleAuthStateChange('INITIAL_SESSION', mockSession);
+      await supabaseClient.auth.getSession();
+    },
     signIn,
     signUp,
     sendSignInLink,
