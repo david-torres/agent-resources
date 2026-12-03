@@ -1,0 +1,151 @@
+{{> breadcrumbs}}
+<h2 class="title is-3">
+  <span class="icon"><i class="fas fa-layer-group"></i></span>
+  Random Draft: {{#if (eq mode 'aspirant')}}Aspirant{{else}}Aspiring{{/if}}
+</h2>
+
+{{#if draftError}}
+<div class="notification is-warning" data-draft-error>
+  <p>{{draftError}}</p>
+  <p class="mt-2"><a href="/characters/wizard?mode={{mode}}&fresh=1">Build with the regular wizard instead</a>.</p>
+</div>
+{{else}}
+<p class="subtitle is-6 has-text-grey">
+  Open your {{spec.packs}} packs. Every dealt card stays on the table. Below the packs is the form
+  for <strong>one</strong> character:
+  {{#if (eq mode 'aspirant')}}
+    pick a class: its Core abilities load themselves into the ability slots. Spend your {{merxGrant}}
+    Merx on dealt items. Your Perk comes with the class.
+  {{else}}
+    fill the Signature, Core and Advanced slots from everything that was dealt, then choose whether
+    to assign your Perks and Merx to those picks.
+  {{/if}}
+</p>
+
+<div class="draft-table" id="draftTable" data-draft-mode="{{mode}}" data-draft-seed="{{seed}}">
+  <div class="columns is-multiline is-centered">
+    {{#each packs}}
+    <div class="column is-one-third-desktop is-half-tablet">
+      <section class="draft-pack is-sealed" data-draft-pack="{{@index}}" aria-label="Pack {{add @index 1}}: {{className}}">
+        <button type="button" class="draft-pack-wrapper" data-draft-open aria-label="Open pack {{add @index 1}}">
+          <span class="draft-pack-art"><i class="fas fa-box-open"></i></span>
+          <span class="draft-pack-label">Pack {{add @index 1}}</span>
+        </button>
+        <div class="draft-pack-contents">
+          <h3 class="title is-5 draft-pack-title">{{className}}</h3>
+          <div class="draft-cards">
+            {{#if classId}}{{#if (eq ../mode 'aspirant')}}
+            <article class="draft-card is-class" data-draft-card="class" data-card-kind="class" data-card-id="{{classId}}" data-card-name="{{className}}" data-price="0">
+              <p class="draft-card-kind">Class</p>
+              <p class="draft-card-name">{{className}}</p>
+              <p class="draft-card-note">Pick as your class: its Core abilities come free.</p>
+            </article>
+            {{/if}}{{/if}}
+            {{#each signatures}}
+            <article class="draft-card is-signature" data-draft-card="signature" data-card-kind="signature" data-card-id="{{classId}}" data-card-name="{{name}}">
+              <p class="draft-card-kind">Signature{{#if ../classId}}{{#unless (eq classId ../classId)}} · {{className}}{{/unless}}{{else}} · {{className}}{{/if}}</p>
+              <p class="draft-card-name">{{name}}</p>
+              <div class="draft-card-text content is-small">{{{description_html}}}</div>
+            </article>
+            {{/each}}
+            {{#each core}}
+            <article class="draft-card is-core" data-draft-card="core" data-card-kind="core" data-card-id="{{classId}}" data-card-name="{{name}}">
+              <p class="draft-card-kind">Core ability · {{className}}</p>
+              <p class="draft-card-name">{{name}}</p>
+              <div class="draft-card-text content is-small">{{{description_html}}}</div>
+            </article>
+            {{/each}}
+            {{#each advanced}}
+            <article class="draft-card is-advanced" data-draft-card="advanced" data-card-kind="advanced" data-card-id="{{classId}}" data-card-name="{{name}}">
+              <p class="draft-card-kind">Advanced ability · {{className}}</p>
+              <p class="draft-card-name">{{name}}</p>
+              <div class="draft-card-text content is-small">{{{description_html}}}</div>
+            </article>
+            {{/each}}
+            {{#each common}}
+            <article class="draft-card is-common" data-draft-card="common" data-card-kind="common" data-card-name="{{name}}">
+              <p class="draft-card-kind">Common item</p>
+              <p class="draft-card-name">{{name}}</p>
+              <div class="draft-card-text content is-small">{{{description_html}}}</div>
+            </article>
+            {{/each}}
+          </div>
+        </div>
+      </section>
+    </div>
+    {{/each}}
+  </div>
+
+  <div class="buttons is-centered mt-5 draft-actions">
+    <button type="button" class="button is-light" data-draft-open-all>
+      <span class="icon"><i class="fas fa-forward"></i></span>
+      <span>Open all</span>
+    </button>
+  </div>
+</div>
+
+<script type="application/json" id="draftClassAbilities">{{{json classAbilities}}}</script>
+
+{{#if slots.length}}
+<section class="draft-slots mt-5" data-draft-slots>
+  <h3 class="title is-5">Character slots</h3>
+  <p class="subtitle is-7 has-text-grey">
+    {{#if (eq mode 'aspirant')}}
+      Pick one class; its Core abilities load into the ability box and {{perkGrant}} Perk is granted. Spend {{merxGrant}} Merx on Signatures and common items.
+    {{else}}
+      Sort dealt cards into the Signatures and Abilities boxes; each box grows as you pick. Check below to spend your {{merxGrant}} Merx and {{perkGrant}} Perks on those picks.
+    {{/if}}
+  </p>
+  <div class="draft-budget" data-draft-budget data-merx-grant="{{merxGrant}}" data-perk-grant="{{perkGrant}}">
+    <span class="draft-budget-item">Merx <strong data-merx-remaining>{{merxGrant}}</strong> / {{merxGrant}}</span>
+    <span class="draft-budget-item">Perks <strong data-perk-remaining>{{perkGrant}}</strong> / {{perkGrant}}</span>
+    <span class="draft-budget-hint" data-draft-hint>Click a card to sort it into a slot. Click it again to take it back.</span>
+  </div>
+  {{#if (eq mode 'aspiring')}}
+  <div class="field mb-3" data-draft-name-field>
+    <label class="label is-small" for="draftClassName">Your class name</label>
+    <div class="control">
+      <input class="input" type="text" id="draftClassName" maxlength="76"
+             placeholder="Tide-Turner, Sump-Runner, …" autocomplete="off">
+    </div>
+    <p class="help">An Aspiring character is its own class: this name becomes its identity in the wizard.</p>
+  </div>
+  <div class="field mb-3" data-draft-assign-field>
+    <label class="checkbox is-small">
+      <input type="checkbox" id="draftAssign" checked>
+      Assign Perks &amp; Merx to these picks
+    </label>
+    <p class="help">Checked: the character acquires the cards in these slots and spends its grant on them. Unchecked: they define your class without being acquired yet.</p>
+  </div>
+  {{/if}}
+  <div class="draft-slot-grid">
+    {{#each slots}}
+    <div class="draft-slot {{#if isStatic}}is-static{{/if}}" data-draft-slot="{{key}}" data-slot-kind="{{kind}}" data-slot-capacity="{{capacity}}"{{#if accepts}} data-slot-accepts="{{accepts}}"{{/if}}{{#if fixed}} data-slot-fixed{{/if}}>
+      <p class="draft-slot-label">
+        <span>{{label}}</span>
+        {{#if isStatic}}<span class="draft-slot-count">{{capacity}}</span>{{else}}<span class="draft-slot-count" data-slot-count>0{{#if fixed}} / {{capacity}}{{/if}}</span>{{/if}}
+      </p>
+      {{#if fixed}}<p class="draft-slot-tally" data-slot-tally></p>{{/if}}
+      <div class="draft-slot-cards" data-slot-drop>
+        {{#if isStatic}}
+        <span class="draft-slot-empty">{{#if note}}{{note}}{{else}}Granted in the wizard.{{/if}}</span>
+        {{else}}
+        <span class="draft-slot-empty">Empty · {{cards.length}} dealt</span>
+        {{/if}}
+      </div>
+    </div>
+    {{/each}}
+  </div>
+
+  <div class="buttons is-centered mt-5 draft-actions">
+    <a href="/characters/wizard?mode={{mode}}&draft={{seed}}&fresh=1" class="button is-primary" data-draft-build>
+      <span class="icon"><i class="fas fa-hat-wizard"></i></span>
+      <span>Build character</span>
+    </a>
+    <a href="/characters/draft?mode={{mode}}" class="button is-text">Deal a new draft</a>
+  </div>
+</section>
+{{/if}}
+
+<script src="/js/character-draft.js" defer></script>
+{{/if}}

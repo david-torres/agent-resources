@@ -6,7 +6,6 @@ window.CharacterWizard = (function () {
   const { missionsForLevel } = CharacterCommon;
   const STORAGE_KEY = 'agentResources.characterWizard';
   const OVERSCROLL_THRESHOLD = 3; // wheel events past the end before triggering random pick
-  const STEP_COUNT = 5;
   // Trackpad/mouse wheel deltas land directly on the kiosk's scrollLeft, so
   // the raw delta makes the row whip past. Dialing it down keeps the scroll
   // feeling deliberate without losing the link between input and motion.
@@ -16,6 +15,15 @@ window.CharacterWizard = (function () {
   const dataEl = document.getElementById('wizard-data');
   const DATA = dataEl ? JSON.parse(dataEl.textContent || 'null') : null;
   if (!DATA) { console.warn('wizard: no data'); return; }
+
+  // A draft whose picks are already made is a different, shorter creator.
+  // The draft page built the Class; all that is left is stats / personality
+  // and the character bio. Steps 1 (class builder), 3 (ability primer) and 4
+  // (gear) are never shown: the selection carried here IS the character's
+  // build. Ordinary wizards keep the full five-step path.
+  const draftFlow = !!(DATA.draft && DATA.draft.picks);
+  const FLOW_STEPS = draftFlow ? [2, 5] : [1, 2, 3, 4, 5];
+  const STEP_COUNT = FLOW_STEPS.length;
 
   // Every price, grant, cap and limit comes from the server. util/merx-economy.js
   // and util/stat-caps.js are the only places these are written down; the route
@@ -47,6 +55,9 @@ window.CharacterWizard = (function () {
   const defaultState = () => {
     return {
       mode: DATA.mode,
+      // The Random Draft this build is made from (util/random-draft.js), or
+      // null. The server re-derives the draft's cards from it.
+      draftSeed: (DATA.draft && DATA.draft.seed) || null,
       step: 1,
       classId: DATA.preselectedClassId || null,
       traits: [null, null, null],
@@ -174,6 +185,26 @@ window.CharacterWizard = (function () {
     // it navigates with the stored mode; a direct ?mode= link updates it).
     if (DATA.mode && state.mode !== DATA.mode) state.mode = DATA.mode;
     if (DATA.preselectedClassId && !state.classId) state.classId = DATA.preselectedClassId;
+  }
+  // A stored build belongs to one draft (or none). Opening a different draft
+  // starts over, since the stored picks may not be among its cards; opening
+  // the wizard without a draft just leaves the draft behind.
+  if (DATA.draft && state.draftSeed !== DATA.draft.seed) {
+    state = defaultState();
+  } else if (!DATA.draft && state.draftSeed) {
+    state.draftSeed = null;
+  }
+  // The only class identity a drafted build needs: Aspirant names its dealt
+  // class; Aspiring names its invented one. No class-builder state is filled
+  // in -- the cards themselves are carried through to the submit payload.
+  if (draftFlow) {
+    if (DATA.mode === 'aspirant' && (DATA.draft.picks.class || [])[0]) {
+      state.classId = DATA.draft.picks.class[0].classId;
+    }
+    if (DATA.mode === 'aspiring' && DATA.draft.name) {
+      state.pseudoClass = state.pseudoClass || { name: '', tagline: '', description: '' };
+      state.pseudoClass.name = `Aspiring ${DATA.draft.name}`;
+    }
   }
 
   // ---------- DOM refs ----------
@@ -639,8 +670,17 @@ window.CharacterWizard = (function () {
     if (summaryStats) summaryStats.innerHTML = statsHtml;
 
     // ----- Abilities column -----
+    // A drafted build's abilities come from the picks, not from a class
+    // builder the player never visited.
     let abilitiesHtml = '';
-    if (c && Array.isArray(c.abilities_html) && c.abilities_html.length) {
+    const drafted = draftFlow ? DATA.draft.picks : null;
+    const draftedAbilities = drafted
+      ? [...(drafted.core || []), ...(drafted.advanced || [])].map((p) => p && p.name).filter(Boolean)
+      : [];
+    if (draftedAbilities.length) {
+      abilitiesHtml = '<ul class="is-size-7">' + draftedAbilities
+        .map((name) => '<li><strong>' + esc(name) + '</strong></li>').join('') + '</ul>';
+    } else if (c && Array.isArray(c.abilities_html) && c.abilities_html.length) {
       abilitiesHtml = '<ul class="is-size-7">' + c.abilities_html.map((a) => {
         return '<li><strong>' + esc(a.name) + '</strong></li>';
       }).join('') + '</ul>';
@@ -656,9 +696,16 @@ window.CharacterWizard = (function () {
     // items get a "Custom" tag so the user can tell apart their typed-in
     // items from the seeded list.
     let gearHtml = '';
-    const hasGear = (Array.isArray(state.gear) && state.gear.length)
+    const draftedGear = drafted
+      ? [...(drafted.signature || []), ...(drafted.common || [])].map((p) => p && p.name).filter(Boolean)
+      : [];
+    const hasGear = draftedGear.length > 0
+      || (Array.isArray(state.gear) && state.gear.length)
       || (Array.isArray(state.commonItems) && state.commonItems.length);
-    if (hasGear) {
+    if (draftedGear.length) {
+      gearHtml = '<ul class="is-size-7">' + draftedGear
+        .map((name) => '<li>' + esc(name) + '</li>').join('') + '</ul>';
+    } else if (hasGear) {
       gearHtml = '<ul class="is-size-7">';
       if (Array.isArray(state.gear)) {
         state.gear.forEach((g, idx) => {
@@ -2177,6 +2224,9 @@ window.CharacterWizard = (function () {
       coreAbilities: [{classId:null,abilityName:null,abilityDescription:null,abilityType:null},{classId:null,abilityName:null,abilityDescription:null,abilityType:null}],
       advancedAbility: {classId:null,abilityName:null,abilityDescription:null,abilityType:null}
     };
+    // A drafted build is never filled into these slots. The player made
+    // their picks on the draft page; those picks go straight into the submit
+    // payload, and this class-builder step is not part of that flow.
     const classes = buildableClasses();
 
     // Native <select> for the ability pickers inside each ability toggler
@@ -3784,18 +3834,19 @@ window.CharacterWizard = (function () {
 
   // ---------- Step navigation ----------
   const showStep = (n) => {
-    // Defensive clamp: callers are gated, but never let a stray value put the
-    // wizard into a non-existent step (which would hide every panel).
-    n = Math.max(1, Math.min(STEP_COUNT, n));
+    // `state.step` is the panel number, not an ordinal: a draft flow's two
+    // steps are panels 2 and 5. A stray value must never hide every panel.
+    if (!FLOW_STEPS.includes(n)) n = FLOW_STEPS[0];
     state.step = n;
     steps.forEach((el) => {
       const s = Number(el.getAttribute('data-step-panel'));
       el.hidden = s !== n;
     });
+    const here = FLOW_STEPS.indexOf(n);
     stepIndicators.forEach((li) => {
-      const s = Number(li.getAttribute('data-step'));
-      li.classList.toggle('is-active', s === n);
-      li.classList.toggle('is-done', s < n);
+      const idx = FLOW_STEPS.indexOf(Number(li.getAttribute('data-step')));
+      li.classList.toggle('is-active', idx === here);
+      li.classList.toggle('is-done', idx >= 0 && idx < here);
     });
     if (n === 2) refreshStep2();
     if (n === 3) renderAbilityPrimer();
@@ -3804,16 +3855,22 @@ window.CharacterWizard = (function () {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const adjacentStep = (from, delta) => {
+    const idx = FLOW_STEPS.indexOf(from);
+    return idx < 0 ? null : FLOW_STEPS[idx + delta] || null;
+  };
+
   const saveAndGoNext = () => {
     // Always persist the combined stats (class + personality + user) so
     // downstream steps see a single source of truth.
     state.stats = getCombinedStats();
     writeStorage(state);
-    let next = state.step + 1;
-    if (next <= STEP_COUNT) showStep(next);
+    const next = adjacentStep(state.step, 1);
+    if (next) showStep(next);
   };
   const goBack = () => {
-    if (state.step > 1) showStep(state.step - 1);
+    const prev = adjacentStep(state.step, -1);
+    if (prev) showStep(prev);
   };
 
   if (step1Next) step1Next.addEventListener('click', saveAndGoNext);
@@ -4136,6 +4193,18 @@ window.CharacterWizard = (function () {
 
   // ---------- Submit ----------
 
+  // A drafted character is built from the cards sorted on the draft page,
+  // not from this wizard's class-builder/gear state (those steps are hidden).
+  // The route has already checked these cards against the re-derived draft.
+  const draftRows = (kind) => (draftFlow && Array.isArray(DATA.draft.picks[kind]))
+    ? DATA.draft.picks[kind].map((p) => ({ name: p.name, class_id: p.classId || null }))
+    : [];
+
+  // The Aspiring form has a checkbox for spending its grant on the drafted
+  // picks. Unchecked, the picks still define the class but are not acquired.
+  // Aspirant has no checkbox and always pays for the items it sorted.
+  const draftOwned = () => !(draftFlow && DATA.draft.assign === false);
+
   // Reshape the wizard's localStorage-shaped state into the payload that
   // createCharacter (in models/character.js) expects. Mirrors the field
   // names on the expert form at views/character-form.handlebars so the
@@ -4154,11 +4223,17 @@ window.CharacterWizard = (function () {
         tagline: (state.pseudoClass && state.pseudoClass.tagline || '').trim(),
         description: (state.pseudoClass && state.pseudoClass.description || '').trim()
       } : null,
-      // The three Signatures this invented Class is made of (pg. 90). Sent
-      // from the step-1 builder rather than derived from state.gear: the
-      // grant's remainder may buy a fourth Signature, and the server prices
-      // that one at the cross-class tier precisely because it is not here.
-      aspiring_signatures: DATA.mode === 'aspiring' ? aspiringPool() : undefined,
+      // The three Signatures this invented Class is made of (pg. 90). The
+      // draft flow takes them straight from the drafted picks; the ordinary
+      // wizard reads its step-1 builder. Derived from neither state.gear nor
+      // a fourth Signature bought in the shop: the server prices that one at
+      // the cross-class tier precisely because it is not part of the Class.
+      aspiring_signatures: DATA.mode === 'aspiring'
+        ? (draftFlow ? draftRows('signature') : aspiringPool())
+        : undefined,
+      // The Random Draft this build was made from; the server checks every
+      // card against it. Absent for an ordinary build.
+      draft_seed: (DATA.draft && DATA.draft.seed) || undefined,
       level: state.level || 1,
       completed_missions: state.successfulMissions || 0,
       appearance: state.appearance || '',
@@ -4208,7 +4283,13 @@ window.CharacterWizard = (function () {
     // For aspirant and aspiring modes a pick may originate from another
     // class — every purchase records the class that prints it, so the
     // attribution is the entry's own class_id wherever it was bought.
-    if (Array.isArray(state.gear) && state.gear.length) {
+    if (draftFlow && draftOwned()) {
+      // The drafted Signatures are what the character walks out with.
+      const rows = draftRows('signature');
+      if (rows.length) payload.gear = rows;
+    } else if (draftFlow) {
+      // Class defined, cards not acquired yet (pg. 90's "not immediately").
+    } else if (Array.isArray(state.gear) && state.gear.length) {
       payload.gear = state.gear.map((g) => {
         if (!g || !g.name) return null;
         // Each Signature carries what was bought on it. `enchantment: null` is
@@ -4228,7 +4309,12 @@ window.CharacterWizard = (function () {
       }).filter(Boolean);
     }
     // Common items: array of strings, normalized server-side.
-    if (Array.isArray(state.commonItems) && state.commonItems.length) {
+    if (draftFlow && draftOwned()) {
+      const commons = draftRows('common').map((r) => r.name).filter(Boolean);
+      if (commons.length) payload.common_items = commons;
+    } else if (draftFlow) {
+      // Not acquired, so no items are paid for either.
+    } else if (Array.isArray(state.commonItems) && state.commonItems.length) {
       payload.common_items = state.commonItems
         .map((i) => i && i.name ? i.name : null)
         .filter(Boolean);
@@ -4261,22 +4347,33 @@ window.CharacterWizard = (function () {
       ? { class_id: a.classId, name: a.abilityName, type: a.type === 'advanced' ? 'advanced' : 'core' }
       : null)).filter(Boolean);
     if (DATA.mode === 'aspiring') {
-      const build = state.classBuild || {};
-      const picks = [];
-      (build.coreAbilities || []).forEach((slot) => {
-        if (slot && slot.classId && slot.abilityName) {
-          picks.push({ class_id: slot.classId, name: slot.abilityName, type: 'core' });
-        }
-      });
-      if (build.advancedAbility && build.advancedAbility.classId && build.advancedAbility.abilityName) {
-        picks.push({
-          class_id: build.advancedAbility.classId,
-          name: build.advancedAbility.abilityName,
-          type: 'advanced'
+      if (draftFlow) {
+        // The drafted ability picks always define the invented Class. The
+        // checkbox decides whether the character also acquires them.
+        const picks = [
+          ...draftRows('core').map((r) => ({ ...r, type: 'core' })),
+          ...draftRows('advanced').map((r) => ({ ...r, type: 'advanced' }))
+        ];
+        payload.aspiring_abilities = picks;
+        payload.abilities = draftOwned() ? picks : [];
+      } else {
+        const build = state.classBuild || {};
+        const picks = [];
+        (build.coreAbilities || []).forEach((slot) => {
+          if (slot && slot.classId && slot.abilityName) {
+            picks.push({ class_id: slot.classId, name: slot.abilityName, type: 'core' });
+          }
         });
+        if (build.advancedAbility && build.advancedAbility.classId && build.advancedAbility.abilityName) {
+          picks.push({
+            class_id: build.advancedAbility.classId,
+            name: build.advancedAbility.abilityName,
+            type: 'advanced'
+          });
+        }
+        payload.aspiring_abilities = picks;
+        payload.abilities = acquiredRows;
       }
-      payload.aspiring_abilities = picks;
-      payload.abilities = acquiredRows;
     } else {
       const abilityList = c && c.abilities;
       const coreRows = (c && Array.isArray(abilityList))
@@ -4284,6 +4381,8 @@ window.CharacterWizard = (function () {
             ? { name: a.name, class_id: state.classId, type: 'core' }
             : null)).filter(Boolean)
         : [];
+      // An Aspirant's Core abilities come with its class; its one Perk does
+      // not buy an Advanced ability, so no drafted Advanced is added here.
       const abilities = coreRows.concat(acquiredRows);
       if (abilities.length) payload.abilities = abilities;
     }
@@ -4333,12 +4432,14 @@ window.CharacterWizard = (function () {
   // personality selects and stat grid reflect stored picks before showStep
   // reveals the panel. Same trick for the step 3 primer, step 4 gear, and
   // step 5 textareas.
-  if ((state.step || 1) >= 1 && DATA.mode === 'aspiring') {
+  // A drafted build starts on its first step (Personality & Stats); the
+  // ordinary wizard starts on class selection. A resumed draft in the same
+  // flow keeps whatever step it had.
+  if (!FLOW_STEPS.includes(state.step)) state.step = FLOW_STEPS[0];
+  if (DATA.mode === 'aspiring' && !draftFlow) {
     // Aspiring's step 1 owns the pseudo-class form + 6-slot builder.
-    // Hydrate the form fields from the draft and render the builder.
-    // The stored name is the FULL "Aspiring <suffix>" — strip the
-    // "Aspiring " prefix back off before seeding the input, since the
-    // user only types the suffix.
+    // The stored name is the FULL "Aspiring <suffix>" — strip the prefix
+    // back off before seeding the input, since the user types only the suffix.
     if (pseudoClassNameEl) {
       const stored = (state.pseudoClass && state.pseudoClass.name) || '';
       pseudoClassNameEl.value = stored.startsWith('Aspiring ')
@@ -4350,11 +4451,11 @@ window.CharacterWizard = (function () {
     renderBuilderStep();
     updateBuilderGate();
   }
-  if ((state.step || 1) >= 2) refreshStep2();
-  if ((state.step || 1) >= 3) renderAbilityPrimer();
-  if ((state.step || 1) >= 4) refreshStep4();
-  if ((state.step || 1) >= 5) refreshStep5();
-  showStep(state.step || 1);
+  if (state.step === 2) refreshStep2();
+  if (state.step === 3) renderAbilityPrimer();
+  if (state.step === 4) refreshStep4();
+  if (state.step === 5) refreshStep5();
+  showStep(state.step);
   // Submit gate depends on class + name; both can be in flux during init.
   updateSubmitButton();
 
@@ -4423,6 +4524,11 @@ window.CharacterWizard = (function () {
     serializePayload,
     onSubmitSuccess,
     getState: () => state,
+    // Step navigation is exposed so tests can walk the flow without needing
+    // a fixture that mirrors every panel of the real template.
+    showStep,
+    saveAndGoNext,
+    goBack,
     getMerxBudget,
     getMerxSpent,
     getTotalPoints,

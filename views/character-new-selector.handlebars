@@ -29,6 +29,24 @@
   </div>
 </div>
 
+<div class="has-text-centered mt-5 mb-4" data-random-draft>
+  <h3 class="title is-5 mb-2">
+    <span class="icon"><i class="fas fa-layer-group"></i></span>
+    <span>Random Draft</span>
+  </h3>
+  <p class="has-text-grey is-size-7 mb-3">Open packs of random cards and build a character from what you pull.</p>
+  <div class="buttons is-centered">
+    <a href="/characters/draft?mode=aspiring" class="button is-info is-light">
+      <span class="icon"><i class="fas fa-seedling"></i></span>
+      <span>Draft Aspiring{{#unless canUseAspirant}} <i class="fas fa-lock" aria-label="Requires Aspirant book"></i>{{/unless}}</span>
+    </a>
+    <a href="/characters/draft?mode=aspirant" class="button is-success is-light">
+      <span class="icon"><i class="fas fa-scroll"></i></span>
+      <span>Draft Aspirant{{#unless canUseAspirant}} <i class="fas fa-lock" aria-label="Requires Aspirant book"></i>{{/unless}}</span>
+    </a>
+  </div>
+</div>
+
 {{#unless canUseAspirant}}
 {{> access/aspirant-feature-upsell}}
 {{/unless}}
@@ -95,7 +113,11 @@
       var action = btn.getAttribute('data-restore-action');
       if (action === 'resume') {
         var mode = (draft && draft.mode) || 'advent';
-        window.location.href = '/characters/wizard?mode=' + encodeURIComponent(mode);
+        // A drafted build resumes on its draft, so the wizard still offers
+        // only the dealt cards.
+        var draftSeed = draft && draft.draftSeed;
+        window.location.href = '/characters/wizard?mode=' + encodeURIComponent(mode)
+          + (draftSeed ? '&draft=' + encodeURIComponent(draftSeed) : '');
       } else if (action === 'delete') {
         localStorage.removeItem(STORAGE_KEY);
         modal.classList.remove('is-active');

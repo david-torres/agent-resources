@@ -2027,3 +2027,266 @@ td > .stat-value[data-tooltip-markdown] { text-decoration: underline dotted; }
 .ability-perks-list strong {
   color: var(--bulma-text-strong);
 }
+
+/* ---------- Random Draft (views/character-draft.handlebars) ----------
+   Without JavaScript every pack renders open; the sealed look and the
+   opening animation are scoped to .is-js, which public/js/character-draft.js
+   adds. */
+.draft-pack {
+  position: relative;
+  min-height: 14rem;
+  border-radius: 10px;
+}
+.draft-pack-wrapper { display: none; }
+.draft-pack-title { margin-bottom: 0.75rem; }
+.draft-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.6rem;
+}
+.draft-card {
+  border: 1px solid var(--bulma-border);
+  border-top-width: 4px;
+  border-radius: 8px;
+  padding: 0.6rem 0.7rem;
+  background: var(--bulma-scheme-main);
+  box-shadow: var(--elevation-1);
+}
+.draft-card.is-class     { border-top-color: var(--bulma-success); background: var(--bulma-success-light, var(--bulma-scheme-main-bis)); }
+.draft-card.is-signature { border-top-color: var(--bulma-warning); }
+.draft-card.is-core      { border-top-color: var(--bulma-info); }
+.draft-card.is-advanced  { border-top-color: var(--bulma-link); }
+.draft-card.is-common    { border-top-color: var(--bulma-grey-light); }
+.draft-card.is-unaffordable {
+  cursor: not-allowed;
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.draft-card-kind {
+  color: var(--bulma-grey);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.draft-card-name {
+  color: var(--bulma-text-strong);
+  font-weight: 700;
+  margin: 0.15rem 0 0.35rem;
+}
+.draft-card-note,
+.draft-card-text { font-size: 0.8rem; }
+.draft-card-text p:last-child { margin-bottom: 0; }
+
+.is-js .draft-pack.is-sealed .draft-pack-contents { display: none; }
+.is-js .draft-pack.is-sealed .draft-pack-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 14rem;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--bulma-white);
+  background: linear-gradient(135deg, var(--bulma-link), var(--bulma-primary));
+  box-shadow: var(--elevation-2);
+  font-weight: 700;
+  font-size: 1.1rem;
+  transition: transform 0.15s ease;
+}
+.is-js .draft-pack.is-sealed .draft-pack-wrapper:hover,
+.is-js .draft-pack.is-sealed .draft-pack-wrapper:focus-visible { transform: translateY(-3px) rotate(-1deg); }
+.draft-pack-art { font-size: 2.5rem; }
+.is-js .draft-pack.is-opening .draft-pack-wrapper { animation: draft-pack-burst 0.65s ease-in forwards; }
+.is-js .draft-pack.is-open .draft-card {
+  animation: draft-card-in 0.45s ease-out both;
+  animation-delay: calc(var(--card-index, 0) * 90ms);
+}
+.draft-actions .button.is-static[data-draft-build] { opacity: 0.5; }
+
+/* The slot board below the open packs: the same dealt cards, arranged as the
+   slots an Aspirant / Aspiring character actually holds. */
+.draft-slots {
+  border-top: 1px solid var(--bulma-border);
+  padding-top: 1.25rem;
+}
+.draft-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+.draft-slot {
+  border: 1px solid var(--bulma-border);
+  border-radius: 8px;
+  padding: 0.75rem;
+  background: var(--bulma-scheme-main-bis, var(--bulma-scheme-main));
+}
+.draft-slot-label {
+  align-items: baseline;
+  color: var(--bulma-grey-dark);
+  display: flex;
+  font-size: 0.7rem;
+  font-weight: 700;
+  gap: 0.5rem;
+  justify-content: space-between;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.6rem;
+  text-transform: uppercase;
+}
+/* The running count on a box ("2 / 3"): it is how the player sees, at a
+   glance, how much of the build is already in hand. */
+.draft-slot-count {
+  background: var(--bulma-scheme-main);
+  border: 1px solid var(--bulma-border);
+  border-radius: 999px;
+  color: var(--bulma-text-strong);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  padding: 0 0.55rem;
+}
+.draft-slot.is-complete .draft-slot-count {
+  background: var(--bulma-primary);
+  border-color: var(--bulma-primary);
+  color: var(--bulma-primary-invert, #fff);
+}
+.draft-slot-tally {
+  color: var(--bulma-grey);
+  font-size: 0.7rem;
+  margin: -0.35rem 0 0.5rem;
+}
+/* One box per kind of pick that grows as cards are sorted into it. */
+.draft-slot-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+}
+.draft-slot-cards .draft-card.is-sorted {
+  animation: draft-slot-grow 0.2s ease-out both;
+}
+@keyframes draft-slot-grow {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draft-slot-cards .draft-card.is-sorted { animation: none; }
+}
+.draft-slot-card {
+  border-left: 3px solid var(--bulma-grey-light);
+  border-radius: 4px;
+  padding: 0.35rem 0.5rem;
+  background: var(--bulma-scheme-main);
+}
+.draft-slot-card.is-class     { border-left-color: var(--bulma-success); }
+.draft-slot-card.is-signature { border-left-color: var(--bulma-warning); }
+.draft-slot-card.is-core      { border-left-color: var(--bulma-info); }
+.draft-slot-card.is-advanced  { border-left-color: var(--bulma-link); }
+.draft-slot-card.is-common    { border-left-color: var(--bulma-grey-light); }
+.draft-slot-kind {
+  color: var(--bulma-grey);
+  display: block;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.draft-slot-name {
+  color: var(--bulma-text-strong);
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.draft-slot-class {
+  color: var(--bulma-grey-dark);
+  display: block;
+  font-size: 0.7rem;
+}
+
+/* Sortable slots: the dealt card itself moves into the slot on click. */
+.draft-budget {
+  align-items: center;
+  border: 1px solid var(--bulma-border);
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.8rem;
+}
+.draft-budget-item {
+  color: var(--bulma-grey-dark);
+  font-size: 0.8rem;
+}
+.draft-budget-item strong {
+  color: var(--bulma-text-strong);
+}
+.draft-budget.is-over .draft-budget-item strong {
+  color: var(--bulma-danger);
+}
+.draft-budget-hint {
+  color: var(--bulma-grey);
+  font-size: 0.75rem;
+  margin-left: auto;
+}
+.draft-card[data-card-kind] {
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.draft-card[data-card-kind]:hover { transform: translateY(-2px); }
+.draft-card[data-card-kind]:focus-visible {
+  outline: 2px solid var(--bulma-link);
+  outline-offset: 2px;
+}
+.draft-card.is-sorted {
+  box-shadow: inset 3px 0 0 var(--bulma-primary), var(--elevation-1);
+  padding-right: 3.6rem;
+  position: relative;
+}
+.draft-card.is-sorted::after {
+  color: var(--bulma-grey-dark);
+  content: attr(data-price) ' Merx';
+  font-size: 0.6rem;
+  font-weight: 700;
+  position: absolute;
+  right: 0.55rem;
+  top: 0.6rem;
+}
+.draft-slot-cards .draft-card {
+  font-size: 0.9rem;
+  min-height: 0;
+  width: 100%;
+}
+.draft-slot-cards .draft-card-name { font-size: 1rem; }
+.draft-slot-empty {
+  color: var(--bulma-grey);
+  font-size: 0.75rem;
+  font-style: italic;
+}
+.draft-slot-empty.is-hidden { display: none; }
+.draft-slot.is-filled { border-color: var(--bulma-primary); }
+.draft-slot.is-static { opacity: 0.7; }
+.draft-slot.is-refused .draft-card,
+.draft-card.is-refused { animation: draft-refuse 0.3s ease; }
+
+@keyframes draft-refuse {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+@keyframes draft-pack-burst {
+  0%   { transform: scale(1) rotate(0); }
+  25%  { transform: scale(1.04) rotate(-3deg); }
+  50%  { transform: scale(1.04) rotate(3deg); }
+  75%  { transform: scale(1.12) rotate(0); opacity: 1; filter: brightness(1.3); }
+  100% { transform: scale(1.4); opacity: 0; filter: brightness(2); }
+}
+@keyframes draft-card-in {
+  from { opacity: 0; transform: translateY(12px) rotateY(90deg) scale(0.9); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-js .draft-pack.is-opening .draft-pack-wrapper,
+  .is-js .draft-pack.is-open .draft-card { animation: none; }
+}

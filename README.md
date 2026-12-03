@@ -12,6 +12,7 @@ games, and more!
   - [Manual installation](#manual-installation)
 - [Database Setup](#database-setup)
 - [Usage](#usage)
+- [Mock data service](#mock-data-service)
 - [Reporting bugs from the app](#reporting-bugs-from-the-app)
 - [Dependencies](#dependencies)
 - [Enclave](#enclave)
@@ -352,6 +353,51 @@ bunx playwright show-report e2e/report/html
 > [`docs/superpowers/reports/2026-08-03-e2e-findings.md`](docs/superpowers/reports/2026-08-03-e2e-findings.md)
 > for what each one records and which are refactor regressions rather than
 > pre-existing bugs.
+
+## Mock data service
+
+For debugging without Docker, credentials, or a Supabase project, a small
+Express service serves deterministic fake JSON on its own port:
+
+```sh
+bun run mock:data            # http://127.0.0.1:4010
+MOCK_DATA_PORT=5000 bun run mock:data
+```
+
+It can also back the whole app. With `MOCK_DATA=1`, `models/_base.js` swaps in an
+in-memory Supabase-compatible client using these same fixtures, so no Supabase
+URL, keys, or Docker stack are needed:
+
+```sh
+bun run dev:mock          # app on :3000, no .env required
+bun run start:mock        # without file watching
+```
+
+Login is skipped in mock mode: every request without an `Authorization` header
+is treated as a signed-in admin with every book unlocked, so all routes work
+without visiting `/auth`. To exercise a different identity, send
+`Authorization: Bearer mock-admin-token`, `mock-player-token`, or
+`mock-gm-token` (any other `mock-` token also signs in as the admin).
+The `/auth` and `/auth/check` pages also skip the browser-side login check in
+mock mode, so they redirect straight in instead of hanging on "Checking login
+status". Nothing is persisted beyond the process, and every restart restores
+the same fixtures.
+
+| Endpoint | What it returns |
+| --- | --- |
+| `/health` | Service status and collection names |
+| `/api/classes`, `/api/characters`, `/api/users`, `/api/nav_items`, `/api/tables`, `/api/missions`, `/api/badges`, `/api/pages`, `/api/common_items` | Fake rows (filterable, sortable, pageable) |
+| `/api/<collection>/:id` | One fake row |
+| `/api/draft?mode=aspirant&seed=42` | Packs dealt by the real draft engine from the fake roster |
+| `POST /api/reset` | Restore the original fixtures after edits |
+
+Collection endpoints also accept `?q=` (text search), `?limit=`, `?offset=`,
+`?sort=`, `?order=desc`, and `field=value` equality filters. `POST`, `PATCH`,
+`PUT`, and `DELETE` edit the in-memory copy. For loading/error states,
+`?delay=750` holds a response and `?fail=503` returns that status (also available
+as `X-Mock-Delay` / `X-Mock-Fail` headers).
+
+`bun run test` covers the service in `test/mock-data-service.test.js`.
 
 ## Reporting bugs from the app
 

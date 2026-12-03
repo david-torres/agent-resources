@@ -1,6 +1,27 @@
 <!-- ====== Data: mode, preselected class, class list, stats, personality ====== -->
 <script type="application/json" id="wizard-data">{{{json wizardData}}}</script>
 
+{{#if draft}}
+<div class="notification is-info is-light py-3" data-wizard-draft>
+  <span class="tag is-info mr-2"><span class="icon is-small"><i class="fas fa-layer-group"></i></span><span>Drafted</span></span>
+  {{#if draftFlow}}
+  {{#if (eq mode 'aspiring')}}
+  Your drafted cards are your class, <strong>{{draft.name}}</strong>.
+  {{else}}
+  Your drafted cards are your character's class, gear and items.
+  {{/if}}
+  All that's left is <strong>stats &amp; personality</strong>, then the <strong>character bio</strong>.
+  {{else}}
+  {{#if (eq mode 'aspiring')}}
+  Your class is the dealt build: three Signatures, two Core abilities and one Advanced ability.
+  {{else}}
+  Only the cards from your Random Draft are on offer: pick one of the dealt classes, then spend your Merx on the dealt Signatures and common items.
+  {{/if}}
+  {{/if}}
+  <a href="/characters/draft?mode={{mode}}&seed={{draft.seed}}">Back to the packs</a>
+</div>
+{{/if}}
+
 <!-- ====== Summary panel: topmost box, with 4 columns: Class / Stats / Abilities / Gear ====== -->
 <aside class="wizard-summary box" id="wizardSummary" aria-live="polite">
   <h3 class="title is-6 mb-2">Summary</h3>
@@ -97,10 +118,12 @@
   {{else}}
   <h3 class="title is-4">1. Class Selection</h3>
 
+  {{#unless draft}}
   <div class="buttons has-addons mb-3" id="wizardModeToggle" role="group" aria-label="Rules">
     <a href="/characters/wizard?mode=advent" class="button is-small{{#if (eq mode 'advent')}} is-primary is-selected{{/if}}"{{#if (eq mode 'advent')}} aria-current="true"{{/if}}>Advent</a>
     <a href="/characters/wizard?mode=aspirant" class="button is-small{{#if (eq mode 'aspirant')}} is-success is-selected{{/if}}"{{#if (eq mode 'aspirant')}} aria-current="true"{{/if}}>Aspirant{{#unless canUseAspirant}} <span class="icon is-small"><i class="fas fa-lock" aria-label="Requires Aspirant book"></i></span>{{/unless}}</a>
   </div>
+  {{/unless}}
 
   {{#unless canUseAspirant}}
   {{> access/aspirant-feature-upsell}}
@@ -146,7 +169,7 @@
 </section>
 
 <section class="wizard-step" data-step-panel="2" hidden>
-  <h3 class="title is-4">2. Personality &amp; Stats</h3>
+  <h3 class="title is-4">{{#if draftFlow}}1. {{else}}2. {{/if}}Personality &amp; Stats</h3>
 
   <!-- ====== Personality ====== -->
   <div class="box">
@@ -270,7 +293,7 @@
 
   <div class="field is-grouped is-grouped-right mt-4">
     <p class="control"><button type="button" class="button" data-wizard-prev>Back</button></p>
-    <p class="control"><button type="button" class="button is-primary" data-wizard-next id="step2Next">Next: Ability Primer</button></p>
+    <p class="control"><button type="button" class="button is-primary" data-wizard-next id="step2Next">{{#if draftFlow}}Next: Character bio{{else}}Next: Ability Primer{{/if}}</button></p>
   </div>
 </section>
 
@@ -385,7 +408,7 @@
   </div>
 </section>
 <section class="wizard-step" data-step-panel="5" hidden>
-  <h3 class="title is-4">5. Finishing Touches</h3>
+  <h3 class="title is-4">{{#if draftFlow}}2. {{else}}5. {{/if}}Finishing Touches</h3>
   <p class="has-text-grey is-size-7 mb-4">
     Give your character a name — that's the only requirement. Describe how they look and where they come from, both optional.
   </p>

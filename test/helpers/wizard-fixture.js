@@ -242,6 +242,10 @@ const bootWizard = (data, options = {}) => {
   // schedule slows every boot for no benefit here -- these tests never
   // assert on the kiosk's visual ring, only on state and rendered text.
   globalThis.requestAnimationFrame = (cb) => setTimeout(cb, 0);
+  // jsdom has no layout, so no scrollIntoView. The wizard's deferred
+  // kiosk-snap timer calls it after boot; without this stub that timer fires
+  // into the next test file as an unhandled error.
+  window.Element.prototype.scrollIntoView = () => {};
 
   window.document.getElementById('wizard-data').textContent = JSON.stringify(data);
   // `options.draft` is a saved wizard draft to resume: it goes into THIS

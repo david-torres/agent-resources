@@ -28,6 +28,7 @@ const oauthRoutes = require('./routes/oauth');
 const feedbackRoutes = require('./routes/feedback');
 const { loadNavItems } = require('./util/nav-loader');
 const { openGraphDefaults } = require('./util/open-graph');
+const { internalOnly } = require('./util/internal-only');
 const { isGithubConfigured } = require('./services/feedback/github');
 
 // Spread wholesale so a helper added to util/handlebars cannot silently go
@@ -43,6 +44,13 @@ const engineHelpers = {
 
 const createApp = () => {
   const app = express();
+
+  // Demo/preview deployments can share the public gateway while refusing
+  // requests that did not originate on a private network. Off by default so
+  // production and local development are unchanged.
+  if (process.env.INTERNAL_ONLY === '1') {
+    app.use(internalOnly);
+  }
 
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
@@ -60,6 +68,7 @@ const createApp = () => {
   app.use((req, res, next) => {
     res.locals.supabaseUrl = process.env.SUPABASE_URL;
     res.locals.supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+    res.locals.mockData = process.env.MOCK_DATA === '1';
     // The reporter widget is only rendered when a report could actually be
     // filed, so an unconfigured deploy shows no button rather than one that
     // fails on submit.

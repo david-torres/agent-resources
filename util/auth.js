@@ -40,7 +40,16 @@ const getBearerToken = (req) => {
   return value;
 };
 
+// Local mock mode has no login UI: every request is treated as a signed-in
+// admin unless the caller explicitly sends a different mock token.
+const ensureMockAuthHeader = (req) => {
+  if (process.env.MOCK_DATA === '1' && !req.headers['authorization']) {
+    req.headers['authorization'] = 'Bearer mock-auto-token';
+  }
+};
+
 async function isAuthenticated(req, res, next) {
+  ensureMockAuthHeader(req);
   if (!req.headers['authorization']) {
     if (isHistoryRestore(req)) {
       return res.render('auth');
@@ -101,6 +110,7 @@ async function isAuthenticated(req, res, next) {
 }
 
 async function authOptional(req, res, next) {
+  ensureMockAuthHeader(req);
   res.header('X-Auth-Optional', 'true');
   res.locals.authOptional = true;
 

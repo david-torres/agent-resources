@@ -47,6 +47,7 @@ const { perkFigures } = require('../util/perk-economy');
 const { filterClassListsByIds, isUnreleasedPcc, lockedRosterIds, OWNED_EDITIONS } = require('../util/class-filter');
 const { latestClassVersions, withoutForkedAdventClasses, outdatedClassIds } = require('../util/class-list-grouping');
 const { lineageCatalogue, lineageIdOf, purchaseCatalogue } = require('../util/class-lineage');
+const { DRAFT_MODES, DRAFT_PACKS, isSeed, newSeed, drawPacks, draftSlots, remapClassIds, poolOf, narrowClasses, verifyAgainstDraft, decodePicks, verifyPicks } = require('../util/random-draft');
 const { getOffscreenMissionById, listOffscreenMissions, getAvailableHostedMissionsForPicker } = require('../models/offscreen-mission');
 const { isAuthenticated, authOptional } = require('../util/auth');
 const { sendError, sendRouteError, FRIENDLY_NOT_FOUND } = require('../util/http-error');
@@ -335,6 +336,77 @@ const wizardClassGear = (c) => (Array.isArray(c.gear)
     }))
   : []);
 
+// Random Draft (util/random-draft.js). The pool a draft deals from is the one
+// the aspirant and aspiring wizards build from -- the user's roster, forked
+// Advent classes dropped, one card per version family -- so whatever the draft
+// deals, the wizard can offer. Every step re-derives the draft from its seed
+// with this one function rather than storing it.
+const DRAFT_EXPIRED = 'This draft has expired. Start a new one.';
+const dealDraft = async (user, editionAccess, mode, seed) => {
+  const { filteredAdvent, filteredAspirant, filteredPCC } = await filterClassDataForUser(user, editionAccess);
+  const roster = [...filteredAdvent, ...filteredAspirant, ...filteredPCC];
+  const { packs, error } = drawPacks({
+    roster: latestClassVersions(withoutForkedAdventClasses(roster)),
+    mode,
+    seed,
+    commonItems: commonItemList
+  });
+  // Keyed by class lineage, so a shop row standing in for a dealt class (an
+  // older or forked version of it) still matches.
+  const lineageOf = (id) => (id ? lineageIdOf(roster, id) : id);
+  return {
+    packs, error, roster, lineageOf,
+    pool: packs ? poolOf(remapClassIds(packs, lineageOf)) : null
+  };
+};
+
+const draftCardHtml = (cards) => (cards || []).map((c) => ({ ...c, description_html: renderMarkdown(c.description || '') }));
+
+router.get('/draft', isAuthenticated, asyncHandler(async (req, res) => {
+  const { profile, user } = res.locals;
+  const mode = (req.query.mode || 'aspirant').toString();
+  if (!DRAFT_MODES.includes(mode)) {
+    return sendError(req, res, null, { status: 400, message: `Random Draft is not available for mode: ${mode}` });
+  }
+  if (!hasAspirantAccess(await getEditionAccess(user.id))) return sendAspirantUnlock(req, res, mode);
+  const seed = isSeed(req.query.seed) ? req.query.seed : newSeed();
+  const { packs, error, roster: draftRoster } = await dealDraft(user, res.locals.editionAccess, mode, seed);
+  const rawPacks = packs || [];
+  // The Aspirant board loads its ability slots from the class the player
+  // picks. Ship only the dealt classes' printed Core names for that.
+  const classAbilities = {};
+  for (const pack of rawPacks) {
+    const cls = draftRoster.find((c) => c.id === pack.classId);
+    classAbilities[pack.classId] = (cls && Array.isArray(cls.abilities))
+      ? cls.abilities.map((a) => a && a.name).filter(Boolean)
+      : [];
+  }
+  res.render('character-draft', {
+    profile,
+    mode,
+    seed,
+    draftError: error,
+    spec: DRAFT_PACKS[mode],
+    packs: rawPacks.map((p) => ({
+      ...p,
+      signatures: draftCardHtml(p.signatures),
+      core: draftCardHtml(p.core),
+      advanced: draftCardHtml(p.advanced),
+      common: draftCardHtml(p.common)
+    })),
+    slots: draftSlots(rawPacks, mode).map((s) => ({ ...s, cards: draftCardHtml(s.cards) })),
+    classAbilities,
+    merxGrant: economyFigures().grants[mode],
+    perkGrant: perkFigures().grants[mode],
+    activeNav: 'characters',
+    breadcrumbs: [
+      { label: 'Characters', href: '/characters' },
+      { label: 'New Character', href: '/characters/new' },
+      { label: 'Random Draft', href: '#' }
+    ]
+  });
+}));
+
 router.get('/wizard', isAuthenticated, asyncHandler(async (req, res) => {
   const { profile, user } = res.locals;
   const mode = (req.query.mode || 'advent').toString();
@@ -345,6 +417,32 @@ router.get('/wizard', isAuthenticated, asyncHandler(async (req, res) => {
   const canUseAspirant = hasAspirantAccess(await getEditionAccess(user.id));
   if (mode !== 'advent' && !canUseAspirant) return sendAspirantUnlock(req, res, mode);
   const preselectedClassId = (req.query.class || '').toString() || null;
+
+  // A Random Draft narrows the wizard to the cards it dealt.
+  const draftSeed = DRAFT_MODES.includes(mode) && isSeed(req.query.draft) ? req.query.draft : null;
+  const draft = draftSeed ? await dealDraft(user, res.locals.editionAccess, mode, draftSeed) : null;
+  if (draft && draft.error) return sendError(req, res, null, { status: 409, message: DRAFT_EXPIRED });
+
+  // The picks the player made on the draft page, carried in the link. They
+  // are checked against the pool the draft just dealt, so a hand-edited link
+  // cannot name a card the draft never dealt.
+  let draftPicks = null;
+  if (draft) {
+    const picked = decodePicks((req.query.picks || '').toString());
+    if (picked.length) {
+      const checked = verifyPicks(picked, draft.packs, mode);
+      if (checked.error) return sendError(req, res, null, { status: 400, message: checked.error });
+      draftPicks = checked.picks;
+    }
+  }
+  // The name an Aspiring player gave their class on the draft page. The
+  // wizard's class step is behind them, so this is where the name comes from.
+  const draftName = mode === 'aspiring'
+    ? (req.query.name || '').toString().trim().slice(0, 76)
+    : '';
+  // The Aspiring form's checkbox decides whether the drafted cards are paid
+  // for (and owned) or only define the class. Absent means its checked default.
+  const draftAssign = (req.query.assign || '').toString() !== '0';
 
   // The class pool, filtered to advent-format classes in advent mode (the
   // other modes can build a class of either format, and an aspirant-format
@@ -360,7 +458,7 @@ router.get('/wizard', isAuthenticated, asyncHandler(async (req, res) => {
   const { filteredAdvent, filteredAspirant, filteredPCC, lockedClasses } = await filterClassDataForUser(user, res.locals.editionAccess);
   const fitsWizardMode = (c) => mode !== 'advent' || (c.content_format || 'advent') === 'advent';
   const roster = [...filteredAdvent, ...filteredAspirant, ...filteredPCC];
-  const wizardClasses = latestClassVersions(
+  const allWizardClasses = latestClassVersions(
     mode === 'advent' ? roster : withoutForkedAdventClasses(roster, { keep: [preselectedClassId] }),
     { keep: [preselectedClassId] }
   )
@@ -429,11 +527,14 @@ router.get('/wizard', isAuthenticated, asyncHandler(async (req, res) => {
       own_class_ids: [...ownClassIds(roster, c.id)],
       lineage_id: lineageIdOf(roster, c.id)
     }));
+  const wizardClasses = draft
+    ? narrowClasses(allWizardClasses, draft.pool, mode, { lineageOf: draft.lineageOf })
+    : allWizardClasses;
 
   // What the shops sell. An aspirant character sees each item name once per
   // lineage; public/js/character-wizard.js#shopClassesFor drops the selected
   // card and the names it prints from the rest of its lineage.
-  const shopClasses = mode === 'aspirant'
+  const allShopClasses = mode === 'aspirant'
     ? lineageCatalogue(roster).map((c) => ({
         id: c.id,
         name: c.name,
@@ -443,12 +544,25 @@ router.get('/wizard', isAuthenticated, asyncHandler(async (req, res) => {
         advanced_abilities: (c.advanced_abilities || []).map(a => ({ ...a, description_html: renderMarkdown(a.description || '') }))
       }))
     : wizardClasses;
+  const shopClasses = draft && mode === 'aspirant'
+    ? narrowClasses(allShopClasses, draft.pool, mode, { lineageOf: draft.lineageOf })
+    : allShopClasses;
 
-  // Pre-render common-item descriptions for the step 4 spending list.
-  const commonItemsHtml = (commonItemList || []).map((item) => ({
-    name: item.name || '',
-    description_html: renderMarkdown(item.description || '')
-  }));
+  // Pre-render common-item descriptions for the step 4 spending list. An
+  // aspirant draft deals none, so only an aspiring draft has any here.
+  const commonItemsHtml = (commonItemList || [])
+    .filter((item) => !(draft && mode === 'aspirant') || draft.pool.common.has(item.name))
+    .map((item) => ({
+      name: item.name || '',
+      description_html: renderMarkdown(item.description || '')
+    }));
+
+  // The drafted wizard is narrowed to the dealt cards. When the player has
+  // already made their picks on the draft page, those picks are the build:
+  // the wizard opens at the Personality & Stats step with them in place.
+  const draftData = draft
+    ? { seed: draftSeed, picks: draftPicks, name: draftName || null, assign: draftAssign }
+    : null;
 
   res.render('character-wizard', {
     profile,
@@ -456,6 +570,10 @@ router.get('/wizard', isAuthenticated, asyncHandler(async (req, res) => {
     mode,
     preselectedClassId,
     wizardClasses,
+    draft: draftData,
+    // The draft already made the build: only stats / personality and the
+    // character bio remain. The class, ability and gear steps are skipped.
+    draftFlow: !!(draftData && draftData.picks),
     maxLevel: MAX_LEVEL,
     lockedClassGroups: mode === 'aspiring' ? [] : lockedClassGroupsFor(lockedClasses, fitsWizardMode),
     adventTrialEndedAt: mode === 'advent' ? trialEndedAt(res.locals.editionAccess, 'advent') : null,
@@ -469,6 +587,8 @@ router.get('/wizard', isAuthenticated, asyncHandler(async (req, res) => {
     wizardData: {
       mode,
       preselectedClassId,
+      draft: draftData,
+      draftFlow: !!(draftData && draftData.picks),
       classes: wizardClasses,
       progressionByClassId: Object.fromEntries(wizardClasses.map(c => [c.id, progressionRules(c, mode)])),
       progressionWhenClassless: progressionRules(null, mode),
@@ -521,9 +641,25 @@ router.post('/wizard', isAuthenticated, async (req, res) => {
     return sendError(req, res, null, { status: 400, message: 'Invalid wizard payload.' });
   }
 
+  // Not a character column: taken off before the payload reaches the insert.
+  const draftSeed = body && body.draft_seed != null ? String(body.draft_seed) : null;
+  if (body) delete body.draft_seed;
+
   const { data: normalized, error: wizardError } = normalizeWizardPayload(body);
   if (wizardError) {
     return sendError(req, res, null, { status: 400, message: wizardError });
+  }
+
+  // A drafted build may use only the cards its draft dealt.
+  if (draftSeed != null) {
+    const mode = normalized.creator_mode;
+    if (!DRAFT_MODES.includes(mode) || !isSeed(draftSeed)) {
+      return sendError(req, res, null, { status: 400, message: 'Invalid draft.' });
+    }
+    const draft = await dealDraft(res.locals.user, res.locals.editionAccess, mode, draftSeed);
+    if (draft.error) return sendError(req, res, null, { status: 409, message: DRAFT_EXPIRED });
+    const offDraft = verifyAgainstDraft(normalized, draft.packs, { lineageOf: draft.lineageOf });
+    if (offDraft) return sendError(req, res, null, { status: 400, message: offDraft });
   }
 
   const { data, error } = await createCharacter(normalized, profile);
