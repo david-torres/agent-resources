@@ -307,6 +307,7 @@ Everyone -- signed in or not -- can switch between the bundled themes:
 | Parchment | light, warm paper tones |
 | Midnight | dark navy |
 | High Contrast | light, heavy borders and a loud focus ring |
+| Enclave | light, the Advent look (EB Garamond / Optimus Princeps) |
 
 The choice is stored in `localStorage` under `agentResources.theme` and is
 applied before first paint by `public/js/theme.js`, so there is no flash of the
@@ -322,6 +323,31 @@ To add a built-in theme, add an entry to `util/themes.js` (id, name,
 description, scheme) and a `:root[data-theme="<id>"]` block of variable values
 to `public/css/themes.css`, plus a `[data-theme-swatch="<id>"]` line for the
 Appearance card preview. The shared rules in `themes.css` do the rest.
+
+#### The Enclave theme
+
+The Enclave theme reproduces the look of the official ENCLAVE quickstart book.
+Its palette is taken from the book's own stylesheet: body text `#404040`,
+headings `#2e3f59`, links `#50879c`, the gold `#e0913f` used for character-card
+values, and the dark `rgba(16, 18, 22, 0.82)` panel.
+
+The fonts and artwork ship with the app:
+
+| Path | Contents |
+| --- | --- |
+| `public/fonts/enclave/` | EB Garamond and Optimus Princeps (SIL OFL -- the licence is `OFL-EBGaramond.txt` beside them) |
+| `public/img/enclave/` | The book's page texture, panel background, section bands and brush strokes (WebP) |
+
+Two things to know about the fonts. `@font-face` cannot be scoped to
+`:root[data-theme="enclave"]`, because a font may only be declared once per
+document, so the declarations are unconditional -- every visitor downloads
+about 5.8 MB of font files whatever theme they use, and the files are only
+*painted* under the Enclave theme. If that trade is not acceptable, move the
+`@font-face` block into a separate stylesheet that `public/js/theme.js`
+injects only when the Enclave theme is active. Second, the theme's images are
+referenced through custom properties (`--app-page-texture` and friends) rather
+than literal `url()` values, so a single palette block can point at whichever
+artwork a theme needs.
 
 ## Mock data service
 

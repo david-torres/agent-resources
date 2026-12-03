@@ -13,7 +13,7 @@
   const STORAGE_KEY = 'agentResources.theme';
   const CUSTOM_STORAGE_KEY = 'agentResources.customThemes';
   const CUSTOM_PREFIX = 'custom:';
-  const FALLBACK_IDS = ['lux', 'parchment', 'midnight', 'contrast'];
+  const FALLBACK_IDS = ['lux', 'parchment', 'midnight', 'contrast', 'enclave'];
   const DEFAULT_KEY = 'lux';
   const MAX_CUSTOM_THEMES = 20;
   const MAX_NAME_LENGTH = 40;

@@ -30,6 +30,12 @@ const THEMES = Object.freeze([
     name: 'High Contrast',
     description: 'Black-on-white with heavy borders and an unmistakable focus ring.',
     scheme: 'light'
+  }),
+  Object.freeze({
+    id: 'enclave',
+    name: 'Enclave',
+    description: 'The Advent look: EB Garamond text, Optimus Princeps titles, and the ink-blue and gold of the quickstart book.',
+    scheme: 'light'
   })
 ]);
 

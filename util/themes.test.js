@@ -51,3 +51,68 @@ describe('theme registry', () => {
     expect(isThemeKey(undefined)).toBe(false);
   });
 });
+
+describe('the Enclave theme', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const themesCss = () => fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'css', 'themes.css'), 'utf8'
+  );
+
+  test('is registered as a built-in light theme', () => {
+    const enclave = getTheme('enclave');
+    expect(enclave).not.toBeNull();
+    expect(enclave.name).toBe('Enclave');
+    expect(enclave.scheme).toBe('light');
+    expect(isBuiltInTheme('enclave')).toBe(true);
+  });
+
+  test('the stylesheet defines a palette block for it', () => {
+    const css = themesCss();
+    expect(css).toContain(':root[data-theme="enclave"] {');
+  });
+
+  test('every colour the theme layer uses is declared in the palette block', () => {
+    // The Enclave-specific rules reference these tokens; a missing one falls
+    // back to an inherited (wrong) value rather than failing loudly.
+    const css = themesCss();
+    const block = css.slice(
+      css.indexOf(':root[data-theme="enclave"] {'),
+      css.indexOf(':root[data-theme="contrast"] {')
+    );
+    for (const token of [
+      '--app-accent-gold',
+      '--app-panel-dark',
+      '--app-panel-text',
+      '--app-band-text',
+      '--app-page-texture',
+      '--app-box-texture',
+      '--app-band-texture',
+      '--app-font-body',
+      '--app-font-display'
+    ]) {
+      expect(block, `${token} must be declared in the Enclave palette`).toContain(`${token}:`);
+    }
+  });
+
+  test('the fonts and images it references are actually shipped', () => {
+    const root = path.join(__dirname, '..', 'public');
+    for (const file of [
+      'fonts/enclave/ebgaramond-regular.ttf',
+      'fonts/enclave/ebgaramond-bold.ttf',
+      'fonts/enclave/optimusprinceps.ttf',
+      'fonts/enclave/optimusprincepssemibold.ttf',
+      'img/enclave/1-page-layout-b.webp',
+      'img/enclave/class-box-bg-1.webp',
+      'img/enclave/3-section-title.webp'
+    ]) {
+      expect(fs.existsSync(path.join(root, file)), `${file} must exist`).toBe(true);
+    }
+  });
+
+  test('the font licence travels with the font files', () => {
+    expect(fs.existsSync(
+      path.join(__dirname, '..', 'public', 'fonts', 'enclave', 'OFL-EBGaramond.txt')
+    )).toBe(true);
+  });
+});
