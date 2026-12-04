@@ -17,8 +17,8 @@
     pick a class: its Core abilities load themselves into the ability slots. Spend your {{merxGrant}}
     Merx on dealt items. Your Perk comes with the class.
   {{else}}
-    fill the Signature, Core and Advanced slots from everything that was dealt, then choose whether
-    to assign your Perks and Merx to those picks.
+    fill the Signature, Core and Advanced slots from everything that was dealt, and choose which
+    ability picks to acquire now with your Perks.
   {{/if}}
 </p>
 
@@ -35,14 +35,14 @@
           <h3 class="title is-5 draft-pack-title">{{className}}</h3>
           <div class="draft-cards">
             {{#if classId}}{{#if (eq ../mode 'aspirant')}}
-            <article class="draft-card is-class" data-draft-card="class" data-card-kind="class" data-card-id="{{classId}}" data-card-name="{{className}}" data-price="0">
+            <article class="draft-card is-class" data-draft-card="class" data-card-kind="class" data-card-id="{{classId}}" data-card-name="{{className}}" data-price="0" data-currency="merx">
               <p class="draft-card-kind">Class</p>
               <p class="draft-card-name">{{className}}</p>
               <p class="draft-card-note">Pick as your class: its Core abilities come free.</p>
             </article>
             {{/if}}{{/if}}
             {{#each signatures}}
-            <article class="draft-card is-signature" data-draft-card="signature" data-card-kind="signature" data-card-id="{{classId}}" data-card-name="{{name}}">
+            <article class="draft-card is-signature" data-draft-card="signature" data-card-kind="signature" data-card-id="{{classId}}" data-card-name="{{name}}"{{#if defaultEnchantment}} data-default-enchantment="{{defaultEnchantment}}"{{/if}}>
               <p class="draft-card-kind">Signature{{#if ../classId}}{{#unless (eq classId ../classId)}} · {{className}}{{/unless}}{{else}} · {{className}}{{/if}}</p>
               <p class="draft-card-name">{{name}}</p>
               <div class="draft-card-text content is-small">{{{description_html}}}</div>
@@ -85,15 +85,19 @@
 </div>
 
 <script type="application/json" id="draftClassAbilities">{{{json classAbilities}}}</script>
+<script type="application/json" id="draftEconomy">{{{json merxEconomy}}}</script>
+<script type="application/json" id="draftPerkEconomy">{{{json perkEconomy}}}</script>
 
 {{#if slots.length}}
 <section class="draft-slots mt-5" data-draft-slots>
   <h3 class="title is-5">Character slots</h3>
   <p class="subtitle is-7 has-text-grey">
     {{#if (eq mode 'aspirant')}}
-      Pick one class; its Core abilities load into the ability box and {{perkGrant}} Perk is granted. Spend {{merxGrant}} Merx on Signatures and common items.
+      Pick one class; its Core abilities load into the ability box and {{perkGrant}} Perk is granted. Spend {{merxGrant}} Merx on Signatures and common items, and on an Enchantment or up to two Mods for a sorted Signature.
     {{else}}
-      Sort dealt cards into the Signatures and Abilities boxes; each box grows as you pick. Check below to spend your {{merxGrant}} Merx and {{perkGrant}} Perks on those picks.
+      Sort dealt cards into the Signatures and Abilities boxes; each box grows as you pick. Once your three class Signatures are in, keep picking: further Signatures become extra items at the cross-class price. Uncheck “Counts as class item” on a Signature to move it there. Sorted Signatures can also take an Enchantment and up to two Mods.
+      <br>
+      <strong>Two budgets, two currencies.</strong> Signatures and their add-ons are bought with Merx ({{merxGrant}} of it); the ability picks are bought with Perks ({{perkGrant}} of them) — a Core costs 1 Perk and an Advanced 2. Untick “Acquire this ability” on a pick to keep it in your class without buying it yet.
     {{/if}}
   </p>
   <div class="draft-budget" data-draft-budget data-merx-grant="{{merxGrant}}" data-perk-grant="{{perkGrant}}">
@@ -110,17 +114,10 @@
     </div>
     <p class="help">An Aspiring character is its own class: this name becomes its identity in the wizard.</p>
   </div>
-  <div class="field mb-3" data-draft-assign-field>
-    <label class="checkbox is-small">
-      <input type="checkbox" id="draftAssign" checked>
-      Assign Perks &amp; Merx to these picks
-    </label>
-    <p class="help">Checked: the character acquires the cards in these slots and spends its grant on them. Unchecked: they define your class without being acquired yet.</p>
-  </div>
   {{/if}}
   <div class="draft-slot-grid">
     {{#each slots}}
-    <div class="draft-slot {{#if isStatic}}is-static{{/if}}" data-draft-slot="{{key}}" data-slot-kind="{{kind}}" data-slot-capacity="{{capacity}}"{{#if accepts}} data-slot-accepts="{{accepts}}"{{/if}}{{#if fixed}} data-slot-fixed{{/if}}>
+    <div class="draft-slot {{#if isStatic}}is-static{{/if}}" data-draft-slot="{{key}}" data-slot-kind="{{kind}}" data-slot-capacity="{{capacity}}"{{#if accepts}} data-slot-accepts="{{accepts}}"{{/if}}{{#if fixed}} data-slot-fixed{{/if}}{{#if extra}} data-slot-extra{{/if}}>
       <p class="draft-slot-label">
         <span>{{label}}</span>
         {{#if isStatic}}<span class="draft-slot-count">{{capacity}}</span>{{else}}<span class="draft-slot-count" data-slot-count>0{{#if fixed}} / {{capacity}}{{/if}}</span>{{/if}}
@@ -130,7 +127,7 @@
         {{#if isStatic}}
         <span class="draft-slot-empty">{{#if note}}{{note}}{{else}}Granted in the wizard.{{/if}}</span>
         {{else}}
-        <span class="draft-slot-empty">Empty · {{cards.length}} dealt</span>
+        <span class="draft-slot-empty">{{#if extra}}{{note}}{{else}}Empty · {{cards.length}} dealt{{/if}}</span>
         {{/if}}
       </div>
     </div>

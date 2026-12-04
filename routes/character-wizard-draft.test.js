@@ -330,19 +330,14 @@ test('the wizard receives the picks made on the draft page and the class name', 
   expect(draft.picks.advanced).toHaveLength(1);
 });
 
-test('the wizard receives whether the drafted picks are assigned', async () => {
+test('an old link\'s assign flag is ignored: the draft has no Assign checkbox', async () => {
   const query = new URLSearchParams({
     mode: 'aspiring', draft: SEED, fresh: '1',
     picks: encodePicks(handoffPicks()), name: 'Tide-Turner', assign: '0'
   });
   const draft = (await wizardData(await getWizard(query.toString()))).draft;
-  expect(draft.assign).toBe(false);
-
-  const checked = (await wizardData(await getWizard(new URLSearchParams({
-    mode: 'aspiring', draft: SEED, fresh: '1',
-    picks: encodePicks(handoffPicks()), assign: '1'
-  }).toString()))).draft;
-  expect(checked.assign).toBe(true);
+  expect('assign' in draft).toBe(false);
+  expect(draft.picks.signature).toHaveLength(3);
 });
 
 test('a hand-edited link cannot hand the wizard a card the draft never dealt', async () => {

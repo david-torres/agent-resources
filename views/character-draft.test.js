@@ -71,12 +71,17 @@ test('shows the character slot board beneath the open packs', () => {
   expect(aspirant).not.toContain('Core abilities 2');
   expect(aspirant).toContain('data-draft-slot="items" data-slot-kind="signature"');
   expect(aspirant).toContain('id="draftClassAbilities"');
+  expect(aspirant).toContain('id="draftEconomy"');
+  expect(aspirant).not.toContain('data-slot-extra');
   expect(aspirant).not.toContain('data-slot-kind="perk"');
   expect(aspirant).not.toContain('data-slot-kind="advanced"');
   expect(aspirant).not.toMatch(/<p class="draft-slot-label">Signature ·/);
 
   const aspiring = render('aspiring');
-  expect((aspiring.match(/data-draft-slot="/g) || []).length).toBe(3);
+  expect((aspiring.match(/data-draft-slot="/g) || []).length).toBe(4);
+  // Signatures that do not count as class items land here, Merx-limited.
+  expect(aspiring).toMatch(/data-draft-slot="extras" data-slot-kind="signature"[^>]*data-slot-extra/);
+  expect(aspiring).toContain('Counts as class item');
   expect(aspiring).toContain('data-draft-slot="signatures" data-slot-kind="signature" data-slot-capacity="3" data-slot-accepts="signature:3" data-slot-fixed');
   expect(aspiring).toContain('data-slot-accepts="core:2,advanced:1"');
   expect(aspiring).toContain('data-slot-tally');
@@ -107,13 +112,13 @@ test('an aspiring draft asks for the class name the wizard will not', () => {
   expect(html).toContain('id="draftClassName"');
 });
 
-test('only the Aspiring form offers the Perks & Merx assignment checkbox', () => {
-  const aspiring = render('aspiring');
-  expect(aspiring).toContain('id="draftAssign"');
-  expect(aspiring).toContain('Assign Perks &amp; Merx to these picks');
-  expect(aspiring).toContain('data-draft-assign-field');
-  expect(aspiring).toContain('checked');
-  expect(render('aspirant')).not.toContain('id="draftAssign"');
+test('neither form has an Assign Perks & Merx checkbox: buying is decided per card', () => {
+  for (const mode of ['aspiring', 'aspirant']) {
+    const html = render(mode);
+    expect(html).not.toContain('id="draftAssign"');
+    expect(html).not.toContain('Assign Perks');
+  }
+  expect(render('aspiring')).toContain('Acquire this ability');
 });
 
 test('a draft that cannot be dealt says why and offers the regular wizard', () => {

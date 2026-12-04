@@ -74,7 +74,16 @@ const canonical = (roster) => (Array.isArray(roster) ? roster : [])
   .slice()
   .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
-const card = (c, item) => ({ classId: c.id, className: c.name || '', name: item.name, description: item.description || '' });
+const card = (c, item) => {
+  const out = { classId: c.id, className: c.name || '', name: item.name, description: item.description || '' };
+  // A Signature that prints a Default Enchantment can buy it on the draft
+  // board, so the card carries its name. Abilities never have one.
+  const enchantment = item.default_enchantment;
+  if (enchantment && typeof enchantment === 'object' && enchantment.name) {
+    out.defaultEnchantment = String(enchantment.name);
+  }
+  return out;
+};
 
 const THIN_DEAL = 'A Random Draft needs more Signatures to deal its packs; your classes do not have enough.';
 
@@ -268,27 +277,105 @@ const unb64 = (text) => {
 
 const PICK_KINDS = ['signature', 'core', 'advanced', 'class', 'common'];
 
+// A Signature pick may carry what was bought on it, as an optional fourth
+// field: base64(JSON) of { x, e, m }.
+//   x: 1 -- an Aspiring extra: bought with Merx at the cross-class tier, not
+//        one of the three Signatures that make the Class (pg. 90).
+//   e: the Enchantment, { source: 'default' } or
+//        { source: 'custom', name, description }.
+//   m: the Mods, [{ name, description }], at most MODS_PER_SIGNATURE.
+// The server still re-checks all of it (shapeEnchantment / shapeMods) on save;
+// this only keeps a malformed link from reaching the wizard.
+const MODS_PER_SIGNATURE = 2;
+const ENCHANTMENT_SOURCES = ['default', 'custom'];
+
+const cleanText = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+
+const cleanEnchantment = (value) => {
+  if (!value || typeof value !== 'object' || !ENCHANTMENT_SOURCES.includes(value.source)) return null;
+  if (value.source === 'default') return { source: 'default' };
+  const name = cleanText(value.name, 120);
+  if (!name) return null;
+  return { source: 'custom', name, description: cleanText(value.description, 2000) };
+};
+
+const cleanMods = (value) => (Array.isArray(value) ? value : [])
+  .map((m) => (m && typeof m === 'object'
+    ? { name: cleanText(m.name, 120), description: cleanText(m.description, 500) }
+    : null))
+  .filter((m) => m && m.name);
+
+const extrasOf = (pick) => {
+  const out = {};
+  if (pick.extra) out.x = 1;
+  // An ability pick the character does NOT acquire: it defines the class but
+  // is not bought (pg. 90 step 3b, "not immediately (or at all)"). Only
+  // written when it is false, so a pick with no flag means "acquired".
+  if (pick.acquired === false) out.u = 1;
+  const enchantment = cleanEnchantment(pick.enchantment);
+  if (enchantment) out.e = enchantment;
+  const mods = cleanMods(pick.mods);
+  if (mods.length) out.m = mods;
+  return Object.keys(out).length ? out : null;
+};
+
 // Common items carry no class id (they are printed by the game, not a Class),
 // so the id field is empty for them. Every other kind needs both fields.
 const pickOk = (p) => p && p.kind && p.name && (p.classId || p.kind === 'common');
 
 const encodePicks = (picks) => (picks || [])
   .filter(pickOk)
-  .map((p) => `${p.kind}:${b64(String(p.classId || ''))}:${b64(String(p.name))}`)
+  .map((p) => {
+    const base = `${p.kind}:${b64(String(p.classId || ''))}:${b64(String(p.name))}`;
+    // The extras field carries per-pick state: a Signature's extra flag,
+    // Enchantment and Mods, an ability's acquisition flag.
+    const extras = (p.kind === 'signature' || p.kind === 'core' || p.kind === 'advanced')
+      ? extrasOf(p)
+      : null;
+    return extras ? `${base}:${b64(JSON.stringify(extras))}` : base;
+  })
   .join('~');
 
 const decodePicks = (value) => {
   if (!value || typeof value !== 'string') return [];
   return value.split('~').map((entry) => {
     const parts = entry.split(':');
-    if (parts.length !== 3) return null;
-    const [kind, classId, name] = parts;
+    if (parts.length !== 3 && parts.length !== 4) return null;
+    const [kind, classId, name, extras] = parts;
     if (!PICK_KINDS.includes(kind)) return null;
     const decodedId = unb64(classId);
     const decodedName = unb64(name);
     if (decodedId === null || !decodedName) return null;
     if (kind !== 'common' && !decodedId) return null;
-    return { kind, classId: decodedId, name: decodedName };
+    const pick = { kind, classId: decodedId, name: decodedName };
+    if (extras !== undefined) {
+      let parsed = null;
+      try { parsed = JSON.parse(unb64(extras) || 'null'); } catch (_) { return null; }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+      if (kind === 'signature') {
+        // Only a Signature can hold an Enchantment or Mods, or be an extra.
+        if (parsed.x) pick.extra = true;
+        const enchantment = cleanEnchantment(parsed.e);
+        if (enchantment) pick.enchantment = enchantment;
+        const mods = cleanMods(parsed.m);
+        if (mods.length) pick.mods = mods;
+      } else if (kind === 'core' || kind === 'advanced') {
+        // An ability pick the character does NOT acquire: it defines the
+        // class but is not bought (pg. 90 step 3b, "not immediately (or at
+        // all)"). Absent means acquired -- the reading an older link gets.
+        //
+        // An ability carries NOTHING else, so an extras field holding a
+        // Signature's keys is not ours to read: it is refused outright, the
+        // way any other kind's extras field is.
+        const keys = Object.keys(parsed);
+        if (keys.some((key) => key !== 'u')) return null;
+        if (parsed.u) pick.acquired = false;
+      } else {
+        // An extras field on any other kind is not ours to interpret.
+        return null;
+      }
+    }
+    return pick;
   }).filter(Boolean);
 };
 
@@ -403,9 +490,15 @@ const draftSlots = (packs, mode) => {
       slot('abilities', 'Abilities', 'ability', abilityCards, spec.core + spec.advanced, {
         accepts: `core:${spec.core},advanced:${spec.advanced}`, fixed: true
       }),
+      // Signatures unchecked as class items: bought with whatever Merx is
+      // left, at the cross-class tier (pg. 90), so Merx is the only limit.
+      slot('extras', 'Extra items', 'signature', [], withKind('signature').length, {
+        accepts: `signature:${withKind('signature').length}`, extra: true,
+        note: 'Uncheck “Counts as class item” on a Signature to buy it here (cross-class price).'
+      }),
       slot('perk', 'Perks', 'perk', [], 3, {
         isStatic: true,
-        note: 'Check “Assign Perks & Merx” to pay for these picks.'
+        note: 'Untick “Acquire this ability” on a pick to keep it in your class without buying it yet.'
       })
     ];
   }
@@ -450,18 +543,35 @@ const verifyPicks = (picks, packs, mode) => {
   const off = 'Those picks are not from this draft. Start a new draft.';
   const list = Array.isArray(picks) ? picks : [];
 
-  const byKind = { signature: [], core: [], advanced: [], class: [], common: [] };
+  // `extraSignature` holds the Aspiring Signatures bought beyond the three
+  // that make the Class; `signature` holds only those three (or, for an
+  // Aspirant, every Signature bought).
+  const byKind = { signature: [], extraSignature: [], core: [], advanced: [], class: [], common: [] };
   for (const pick of list) {
-    const bucket = byKind[pick.kind];
-    if (!bucket) return { picks: null, error: off };
+    const bucket = pick.kind === 'signature' && pick.extra ? byKind.extraSignature : byKind[pick.kind];
+    if (!bucket || pick.kind === 'extraSignature') return { picks: null, error: off };
     bucket.push(pick);
   }
-
+  const allSignatures = [...byKind.signature, ...byKind.extraSignature];
   const sigOk = (p) => pool.signatureKeys.has(pairKey(p.classId, p.name));
   const abilityOk = (p) => pool.abilityKeys.has(pairKey(p.classId, p.name));
-  if (!byKind.signature.every(sigOk)) return { picks: null, error: off };
+  if (!allSignatures.every(sigOk)) return { picks: null, error: off };
   if (!byKind.core.every(abilityOk)) return { picks: null, error: off };
   if (!byKind.advanced.every(abilityOk)) return { picks: null, error: off };
+  // A Signature is bought once: its Enchantment and Mods hang off that one
+  // purchase.
+  if (new Set(allSignatures.map((p) => pairKey(p.classId, p.name))).size !== allSignatures.length) {
+    return { picks: null, error: 'Each Signature can be picked only once.' };
+  }
+  if (allSignatures.some((p) => Array.isArray(p.mods) && p.mods.length > MODS_PER_SIGNATURE)) {
+    return { picks: null, error: 'A Signature may hold no more than two Mods.' };
+  }
+  // A Default Enchantment is only for a Signature that prints one.
+  const dealtDefault = new Map(pool.signatures.map((c) => [pairKey(c.classId, c.name), c.defaultEnchantment || null]));
+  if (allSignatures.some((p) => p.enchantment && p.enchantment.source === 'default'
+    && !dealtDefault.get(pairKey(p.classId, p.name)))) {
+    return { picks: null, error: 'That Signature has no Default Enchantment.' };
+  }
 
   if (mode === 'aspiring') {
     if (byKind.signature.length !== DRAFT_PACKS.aspiring.signatures) return { picks: null, error: 'An Aspiring character needs three Signature picks.' };
@@ -478,6 +588,8 @@ const verifyPicks = (picks, packs, mode) => {
   }
 
   if (mode === 'aspirant') {
+    // An Aspirant's Class is its class card; there is no "extra" to mark.
+    if (byKind.extraSignature.length) return { picks: null, error: off };
     if (byKind.class.length !== 1) return { picks: null, error: 'An Aspirant character needs one class from its draft.' };
     const classId = byKind.class[0].classId;
     if (!pool.classIds.has(classId)) return { picks: null, error: off };

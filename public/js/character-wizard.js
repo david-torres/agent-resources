@@ -696,15 +696,29 @@ window.CharacterWizard = (function () {
     // items get a "Custom" tag so the user can tell apart their typed-in
     // items from the seeded list.
     let gearHtml = '';
+    // A drafted Signature lists what was bought on it; an Aspiring extra
+    // (bought beyond the three that make the Class) is tagged as such.
     const draftedGear = drafted
-      ? [...(drafted.signature || []), ...(drafted.common || [])].map((p) => p && p.name).filter(Boolean)
+      ? [
+          ...(drafted.signature || []),
+          ...(drafted.extraSignature || []).map((p) => p && Object.assign({}, p, { extra: true })),
+          ...(drafted.common || [])
+        ].filter((p) => p && p.name)
       : [];
     const hasGear = draftedGear.length > 0
       || (Array.isArray(state.gear) && state.gear.length)
       || (Array.isArray(state.commonItems) && state.commonItems.length);
     if (draftedGear.length) {
-      gearHtml = '<ul class="is-size-7">' + draftedGear
-        .map((name) => '<li>' + esc(name) + '</li>').join('') + '</ul>';
+      gearHtml = '<ul class="is-size-7">' + draftedGear.map((p) => {
+        const extra = p.extra ? ' <span class="tag is-warning is-light is-small">Extra</span>' : '';
+        const enchantment = p.enchantment
+          ? ' <span class="tag is-link is-light is-small">'
+            + esc(p.enchantment.source === 'custom' ? (p.enchantment.name || 'Custom Enchantment') : 'Default Enchantment')
+            + '</span>'
+          : '';
+        const mods = (p.mods || []).map((m) => ' <span class="tag is-info is-light is-small">' + esc(m.name) + '</span>').join('');
+        return '<li>' + esc(p.name) + extra + enchantment + mods + '</li>';
+      }).join('') + '</ul>';
     } else if (hasGear) {
       gearHtml = '<ul class="is-size-7">';
       if (Array.isArray(state.gear)) {
@@ -4197,13 +4211,25 @@ window.CharacterWizard = (function () {
   // not from this wizard's class-builder/gear state (those steps are hidden).
   // The route has already checked these cards against the re-derived draft.
   const draftRows = (kind) => (draftFlow && Array.isArray(DATA.draft.picks[kind]))
-    ? DATA.draft.picks[kind].map((p) => ({ name: p.name, class_id: p.classId || null }))
+    ? DATA.draft.picks[kind].map((p) => ({
+        name: p.name,
+        class_id: p.classId || null,
+        // An ability pick the board left unbought. undefined means acquired,
+        // which is what a pick from an older link (with no flag) reads as.
+        acquired: p.acquired
+      }))
     : [];
-
-  // The Aspiring form has a checkbox for spending its grant on the drafted
-  // picks. Unchecked, the picks still define the class but are not acquired.
-  // Aspirant has no checkbox and always pays for the items it sorted.
-  const draftOwned = () => !(draftFlow && DATA.draft.assign === false);
+  // A drafted Signature as a gear row, carrying the Enchantment and Mods
+  // bought on the draft board. `enchantment: null` is explicit for the same
+  // reason the ordinary gear rows below send it.
+  const draftGearRows = (kind) => (draftFlow && Array.isArray(DATA.draft.picks[kind]))
+    ? DATA.draft.picks[kind].map((p) => ({
+        name: p.name,
+        class_id: p.classId || null,
+        enchantment: p.enchantment || null,
+        mods: Array.isArray(p.mods) ? p.mods : []
+      }))
+    : [];
 
   // Reshape the wizard's localStorage-shaped state into the payload that
   // createCharacter (in models/character.js) expects. Mirrors the field
@@ -4283,12 +4309,14 @@ window.CharacterWizard = (function () {
     // For aspirant and aspiring modes a pick may originate from another
     // class — every purchase records the class that prints it, so the
     // attribution is the entry's own class_id wherever it was bought.
-    if (draftFlow && draftOwned()) {
-      // The drafted Signatures are what the character walks out with.
-      const rows = draftRows('signature');
+    if (draftFlow) {
+      // The drafted Signatures, class items and Aspiring extras alike, are
+      // what the character walks out with: the board paid for all of them.
+      const rows = [
+        ...draftGearRows('signature'),
+        ...draftGearRows('extraSignature')
+      ];
       if (rows.length) payload.gear = rows;
-    } else if (draftFlow) {
-      // Class defined, cards not acquired yet (pg. 90's "not immediately").
     } else if (Array.isArray(state.gear) && state.gear.length) {
       payload.gear = state.gear.map((g) => {
         if (!g || !g.name) return null;
@@ -4309,11 +4337,9 @@ window.CharacterWizard = (function () {
       }).filter(Boolean);
     }
     // Common items: array of strings, normalized server-side.
-    if (draftFlow && draftOwned()) {
+    if (draftFlow) {
       const commons = draftRows('common').map((r) => r.name).filter(Boolean);
       if (commons.length) payload.common_items = commons;
-    } else if (draftFlow) {
-      // Not acquired, so no items are paid for either.
     } else if (Array.isArray(state.commonItems) && state.commonItems.length) {
       payload.common_items = state.commonItems
         .map((i) => i && i.name ? i.name : null)
@@ -4348,14 +4374,26 @@ window.CharacterWizard = (function () {
       : null)).filter(Boolean);
     if (DATA.mode === 'aspiring') {
       if (draftFlow) {
-        // The drafted ability picks always define the invented Class. The
-        // checkbox decides whether the character also acquires them.
+        // The drafted ability picks always define the invented Class. Which of
+        // them the character ACQUIRES is a separate question, and the draft
+        // board answers it per pick: a pick the player left unticked still
+        // defines the class but is not bought (pg. 90 step 3b, "not
+        // immediately (or at all)").
+        //
+        // The server REFUSES a character that spends more Perks than it
+        // earned, and the Aspiring grant (3) is deliberately short of buying
+        // all three picks (1 + 1 + 2 = 4), so the unbought picks must not be
+        // sent as acquired.
         const picks = [
           ...draftRows('core').map((r) => ({ ...r, type: 'core' })),
           ...draftRows('advanced').map((r) => ({ ...r, type: 'advanced' }))
         ];
-        payload.aspiring_abilities = picks;
-        payload.abilities = draftOwned() ? picks : [];
+        // `acquired` is the board's per-pick toggle; it is not a column, so
+        // it is stripped from what is sent. A pick with no flag (an older
+        // link) counts as acquired.
+        const row = ({ acquired, ...rest }) => rest;
+        payload.aspiring_abilities = picks.map(row);
+        payload.abilities = picks.filter((p) => p.acquired !== false).map(row);
       } else {
         const build = state.classBuild || {};
         const picks = [];

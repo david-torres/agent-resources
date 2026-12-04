@@ -2046,17 +2046,22 @@ td > .stat-value[data-tooltip-markdown] { text-decoration: underline dotted; }
 }
 .draft-card {
   border: 1px solid var(--bulma-border);
-  border-top-width: 4px;
   border-radius: 8px;
   padding: 0.6rem 0.7rem;
   background: var(--bulma-scheme-main);
   box-shadow: var(--elevation-1);
 }
-.draft-card.is-class     { border-top-color: var(--bulma-success); background: var(--bulma-success-light, var(--bulma-scheme-main-bis)); }
-.draft-card.is-signature { border-top-color: var(--bulma-warning); }
+.draft-card.is-class { background: var(--bulma-success-light, var(--bulma-scheme-main-bis)); }
+/* The kind, and only the kind, is colour coded: a top border for items
+   (Signatures and common items), Core abilities and Advanced abilities. */
+.draft-card.is-signature,
+.draft-card.is-common,
+.draft-card.is-core,
+.draft-card.is-advanced  { border-top-width: 3px; }
+.draft-card.is-signature,
+.draft-card.is-common    { border-top-color: var(--bulma-warning); }
 .draft-card.is-core      { border-top-color: var(--bulma-info); }
 .draft-card.is-advanced  { border-top-color: var(--bulma-link); }
-.draft-card.is-common    { border-top-color: var(--bulma-grey-light); }
 .draft-card.is-unaffordable {
   cursor: not-allowed;
   filter: grayscale(1);
@@ -2174,36 +2179,6 @@ td > .stat-value[data-tooltip-markdown] { text-decoration: underline dotted; }
 @media (prefers-reduced-motion: reduce) {
   .draft-slot-cards .draft-card.is-sorted { animation: none; }
 }
-.draft-slot-card {
-  border-left: 3px solid var(--bulma-grey-light);
-  border-radius: 4px;
-  padding: 0.35rem 0.5rem;
-  background: var(--bulma-scheme-main);
-}
-.draft-slot-card.is-class     { border-left-color: var(--bulma-success); }
-.draft-slot-card.is-signature { border-left-color: var(--bulma-warning); }
-.draft-slot-card.is-core      { border-left-color: var(--bulma-info); }
-.draft-slot-card.is-advanced  { border-left-color: var(--bulma-link); }
-.draft-slot-card.is-common    { border-left-color: var(--bulma-grey-light); }
-.draft-slot-kind {
-  color: var(--bulma-grey);
-  display: block;
-  font-size: 0.6rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.draft-slot-name {
-  color: var(--bulma-text-strong);
-  display: block;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-.draft-slot-class {
-  color: var(--bulma-grey-dark);
-  display: block;
-  font-size: 0.7rem;
-}
-
 /* Sortable slots: the dealt card itself moves into the slot on click. */
 .draft-budget {
   align-items: center;
@@ -2240,13 +2215,17 @@ td > .stat-value[data-tooltip-markdown] { text-decoration: underline dotted; }
   outline-offset: 2px;
 }
 .draft-card.is-sorted {
-  box-shadow: inset 3px 0 0 var(--bulma-primary), var(--elevation-1);
   padding-right: 3.6rem;
   position: relative;
 }
 .draft-card.is-sorted::after {
   color: var(--bulma-grey-dark);
-  content: attr(data-price) ' Merx';
+  /* The price badge names the currency the card is bought with: an ability
+     costs Perks, everything else Merx. data-currency holds the word already
+     pluralised ("1 Perk", "2 Perks") by public/js/character-draft.js, because
+     attr() cannot pluralise. An ability the character does not acquire is
+     written out as "not acquired" rather than as a price of zero. */
+  content: attr(data-price) ' ' attr(data-currency, 'Merx');
   font-size: 0.6rem;
   font-weight: 700;
   position: absolute;
@@ -2259,6 +2238,22 @@ td > .stat-value[data-tooltip-markdown] { text-decoration: underline dotted; }
   width: 100%;
 }
 .draft-slot-cards .draft-card-name { font-size: 1rem; }
+/* A sorted Signature's own purchases: class-item checkbox (Aspiring), an
+   Enchantment and a tag list of Mods. It runs under the price badge, so it
+   takes back the room the badge reserves on the right. */
+.draft-card-controls {
+  border-top: 1px dashed var(--bulma-border);
+  cursor: default;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.5rem -3rem 0 0;
+  padding-top: 0.5rem;
+}
+.draft-card-controls .label { font-size: 0.7rem; }
+.draft-card-controls .tags { margin-bottom: 0.25rem; }
+.draft-mod-tag .delete { margin-left: 0.25rem; }
+.draft-class-item { font-weight: 600; }
 .draft-slot-empty {
   color: var(--bulma-grey);
   font-size: 0.75rem;
@@ -2290,3 +2285,5 @@ td > .stat-value[data-tooltip-markdown] { text-decoration: underline dotted; }
   .is-js .draft-pack.is-opening .draft-pack-wrapper,
   .is-js .draft-pack.is-open .draft-card { animation: none; }
 }
+/* A card with live inputs should not jump under the pointer. */
+.draft-card.is-sorted:has(.draft-card-controls):hover { transform: none; }

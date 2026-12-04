@@ -170,13 +170,16 @@ describe('draftSlots', () => {
   test('aspiring shows one growing Signatures box and one Abilities box', () => {
     const { packs } = drawPacks({ roster: ROSTER, mode: 'aspiring', seed: '11' });
     const slots = draftSlots(packs, 'aspiring');
-    expect(slots.map((s) => s.label)).toEqual(['Signatures', 'Abilities', 'Perks']);
+    expect(slots.map((s) => s.label)).toEqual(['Signatures', 'Abilities', 'Extra items', 'Perks']);
     expect(slots[0]).toMatchObject({ key: 'signatures', kind: 'signature', capacity: 3, accepts: 'signature:3' });
     expect(slots[0].cards).toHaveLength(9);
     expect(slots[1]).toMatchObject({ key: 'abilities', capacity: 3, accepts: 'core:2,advanced:1' });
     expect(slots[1].cards.filter((c) => c.kind === 'core')).toHaveLength(6);
     expect(slots[1].cards.filter((c) => c.kind === 'advanced')).toHaveLength(3);
-    expect(slots[2]).toMatchObject({ kind: 'perk', capacity: 3, isStatic: true });
+    // Signatures that do not count as class items: Merx is the only limit.
+    expect(slots[2]).toMatchObject({ key: 'extras', kind: 'signature', capacity: 9, accepts: 'signature:9', extra: true });
+    expect(slots[2].fixed).toBeUndefined();
+    expect(slots[3]).toMatchObject({ kind: 'perk', capacity: 3, isStatic: true });
   });
 
   test('aspirant shows a class slot, one auto-filled Core box and one Signatures box', () => {
@@ -252,6 +255,106 @@ describe('draft picks', () => {
     expect(decodePicks('not-base64!!')).toEqual([]);
     expect(decodePicks('bogus:####')).toEqual([]);
     expect(decodePicks('unknown:YWJj')).toEqual([]);
+  });
+
+  test('a Signature\'s extra flag, Enchantment and Mods round trip', () => {
+    const picks = [
+      {
+        kind: 'signature', classId: 'a1', name: 'Hook',
+        extra: true,
+        enchantment: { source: 'custom', name: 'Barbed', description: 'Snags on a hit.' },
+        mods: [{ name: 'Long Haft', description: '' }, { name: 'Weighted', description: '' }]
+      },
+      { kind: 'signature', classId: 'a2', name: 'Lamp', enchantment: { source: 'default' } },
+      { kind: 'core', classId: 'a1', name: 'Plain' }
+    ];
+    expect(decodePicks(encodePicks(picks))).toEqual(picks);
+  });
+
+  // An ability pick the character does not acquire still round trips, flag
+  // and all -- it defines the class but is not bought (pg. 90 step 3b).
+  test('an ability pick that is not acquired round trips', () => {
+    const picks = [
+      { kind: 'core', classId: 'a1', name: 'Plain', acquired: false },
+      { kind: 'advanced', classId: 'a2', name: 'Deep', acquired: false }
+    ];
+    expect(decodePicks(encodePicks(picks))).toEqual(picks);
+  });
+
+  test('only a Signature may carry purchases in its link entry', () => {
+    const [entry] = encodePicks([{ kind: 'signature', classId: 'a1', name: 'Hook', extra: true }]).split('~');
+    const asCore = entry.replace(/^signature:/, 'core:');
+    expect(decodePicks(asCore)).toEqual([]);
+    expect(decodePicks(`${entry.split(':').slice(0, 3).join(':')}:not-json`)).toEqual([]);
+  });
+
+  // An ability's link entry carries ONE thing: whether the character
+  // acquires it. A Signature's purchases -- its extra flag, its Enchantment,
+  // its Mods -- are still refused on an ability, because an ability has
+  // none of them.
+  test('an ability may carry its acquisition flag, but none of a Signature purchases', () => {
+    const notAcquired = { kind: 'core', classId: 'a1', name: 'Hook', acquired: false };
+    expect(decodePicks(encodePicks([notAcquired]))).toEqual([notAcquired]);
+
+    const acquired = { kind: 'advanced', classId: 'a1', name: 'Lamp' };
+    expect(decodePicks(encodePicks([acquired]))).toEqual([acquired]);
+
+    // A Signature's extras smuggled onto an ability are dropped, not read.
+    const [sigEntry] = encodePicks([
+      { kind: 'signature', classId: 'a1', name: 'Hook', extra: true, mods: [{ name: 'Spiked', description: '' }] }
+    ]).split('~');
+    const asCore = sigEntry.replace(/^signature:/, 'core:');
+    expect(decodePicks(asCore)).toEqual([]);
+  });
+
+  test('an Aspiring build may buy extra Signatures beyond its three class items', () => {
+    const packs = deal('11');
+    const classPicks = [
+      ...packs[0].signatures.map((c) => ({ kind: 'signature', classId: c.classId, name: c.name })),
+      ...packs[0].core.map((c) => ({ kind: 'core', classId: c.classId, name: c.name })),
+      ...packs[0].advanced.map((c) => ({ kind: 'advanced', classId: c.classId, name: c.name }))
+    ];
+    const extra = { kind: 'signature', classId: packs[1].signatures[0].classId, name: packs[1].signatures[0].name, extra: true, mods: [{ name: 'Spiked', description: '' }] };
+    const checked = verifyPicks([...classPicks, extra], packs, 'aspiring');
+    expect(checked.error).toBeNull();
+    expect(checked.picks.signature).toHaveLength(3);
+    expect(checked.picks.extraSignature).toEqual([extra]);
+
+    // An extra must still be a dealt card, and is bought only once.
+    expect(verifyPicks([...classPicks, { ...extra, name: 'Never Dealt' }], packs, 'aspiring').error).toMatch(/not from this draft/);
+    const twice = { ...classPicks[0], extra: true };
+    expect(verifyPicks([...classPicks, twice], packs, 'aspiring').error).toMatch(/only once/);
+    // Marking a class Signature extra leaves the Class two short.
+    const short = classPicks.map((p, i) => (i === 0 ? { ...p, extra: true } : p));
+    expect(verifyPicks(short, packs, 'aspiring').error).toMatch(/three Signature picks/);
+  });
+
+  test('a Signature\'s purchases are checked against the rules', () => {
+    const packs = deal('11');
+    const classPicks = [
+      ...packs[0].signatures.map((c) => ({ kind: 'signature', classId: c.classId, name: c.name })),
+      ...packs[0].core.map((c) => ({ kind: 'core', classId: c.classId, name: c.name })),
+      ...packs[0].advanced.map((c) => ({ kind: 'advanced', classId: c.classId, name: c.name }))
+    ];
+    const threeMods = classPicks.map((p, i) => (i === 0
+      ? { ...p, mods: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] }
+      : p));
+    expect(verifyPicks(threeMods, packs, 'aspiring').error).toMatch(/no more than two Mods/);
+    // The test roster prints no Default Enchantments.
+    const withDefault = classPicks.map((p, i) => (i === 0 ? { ...p, enchantment: { source: 'default' } } : p));
+    expect(verifyPicks(withDefault, packs, 'aspiring').error).toMatch(/no Default Enchantment/);
+    const withCustom = classPicks.map((p, i) => (i === 0 ? { ...p, enchantment: { source: 'custom', name: 'Glow', description: '' } } : p));
+    expect(verifyPicks(withCustom, packs, 'aspiring').error).toBeNull();
+  });
+
+  test('an Aspirant build has no extras to mark', () => {
+    const packs = drawPacks({ roster: ROSTER, mode: 'aspirant', seed: '21', commonItems: commonItemList }).packs;
+    const own = packs[0];
+    const picks = [
+      { kind: 'class', classId: own.classId, name: own.className },
+      { kind: 'signature', classId: own.signatures[0].classId, name: own.signatures[0].name, extra: true }
+    ];
+    expect(verifyPicks(picks, packs, 'aspirant').error).toMatch(/not from this draft/);
   });
 
   test('a full spread of dealt cards verifies', () => {

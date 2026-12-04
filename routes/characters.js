@@ -398,6 +398,20 @@ router.get('/draft', isAuthenticated, asyncHandler(async (req, res) => {
     classAbilities,
     merxGrant: economyFigures().grants[mode],
     perkGrant: perkFigures().grants[mode],
+    // The board prices Signatures, Enchantments and Mods from the same table
+    // the wizard and the save use (util/merx-economy.js).
+    merxEconomy: {
+      prices: economyFigures().prices,
+      modsPerSignature: economyFigures().modsPerSignature,
+      enchantmentWordLimit: economyFigures().enchantmentWordLimit,
+      modWordLimit: economyFigures().modWordLimit
+    },
+    // Abilities are NOT bought with Merx -- they cost Perks (util/perk-
+    // economy.js). The board needs that price table for the same reason it
+    // needs the Merx one: so it never keeps its own copy of a price.
+    perkEconomy: {
+      prices: perkFigures().prices
+    },
     activeNav: 'characters',
     breadcrumbs: [
       { label: 'Characters', href: '/characters' },
@@ -440,9 +454,6 @@ router.get('/wizard', isAuthenticated, asyncHandler(async (req, res) => {
   const draftName = mode === 'aspiring'
     ? (req.query.name || '').toString().trim().slice(0, 76)
     : '';
-  // The Aspiring form's checkbox decides whether the drafted cards are paid
-  // for (and owned) or only define the class. Absent means its checked default.
-  const draftAssign = (req.query.assign || '').toString() !== '0';
 
   // The class pool, filtered to advent-format classes in advent mode (the
   // other modes can build a class of either format, and an aspirant-format
@@ -561,7 +572,7 @@ router.get('/wizard', isAuthenticated, asyncHandler(async (req, res) => {
   // already made their picks on the draft page, those picks are the build:
   // the wizard opens at the Personality & Stats step with them in place.
   const draftData = draft
-    ? { seed: draftSeed, picks: draftPicks, name: draftName || null, assign: draftAssign }
+    ? { seed: draftSeed, picks: draftPicks, name: draftName || null }
     : null;
 
   res.render('character-wizard', {

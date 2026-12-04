@@ -51,11 +51,10 @@ const CLASS_C = {
 
 const CLASSES = [CLASS_A, CLASS_B, CLASS_C];
 
-const draftData = (picks, name = null, assign = true) => ({
+const draftData = (picks, name = null) => ({
   seed: '42',
   picks,
-  name,
-  assign
+  name
 });
 
 const PICKS = {
@@ -152,20 +151,49 @@ describe('a draft hands its picks to the wizard', () => {
     expect(payload.pseudo_class.name).toBe('Aspiring Tide-Turner');
   });
 
-  test('unchecking Assign leaves the drafted cards unacquired', () => {
+  test('extra Signatures and the purchases on them are bought with the build', () => {
+    const picks = {
+      ...PICKS,
+      signature: PICKS.signature.map((p, i) => (i === 0
+        ? { ...p, enchantment: { source: 'custom', name: 'Barbed', description: 'Snags.' }, mods: [{ name: 'Long Haft', description: '' }] }
+        : p)),
+      extraSignature: [{ kind: 'signature', classId: 'hand-a', name: 'A Sig 2', extra: true, mods: [{ name: 'Spiked', description: '' }] }]
+    };
     const wizard = bootWizard(fixture({
       mode: 'aspiring',
       classes: CLASSES,
-      draft: draftData(PICKS, 'Tide-Turner', false)
+      draft: draftData(picks, 'Tide-Turner')
     }));
     const payload = wizard.serializePayload();
-    // The class is still defined by the picks...
+    // The extra is not part of the Class, so the server prices it cross-class.
     expect(payload.aspiring_signatures.map((s) => s.name)).toEqual(['A Sig 1', 'B Sig 1', 'C Sig 1']);
-    expect(payload.aspiring_abilities.map((a) => a.type)).toEqual(['core', 'core', 'advanced']);
-    expect(payload.pseudo_class.name).toBe('Aspiring Tide-Turner');
-    // ...but nothing is paid for, so the character owns none of them yet.
-    expect(payload.gear).toBeUndefined();
-    expect(payload.abilities).toEqual([]);
+    expect(payload.gear.map((g) => g.name)).toEqual(['A Sig 1', 'B Sig 1', 'C Sig 1', 'A Sig 2']);
+    expect(payload.gear[0].enchantment).toEqual({ source: 'custom', name: 'Barbed', description: 'Snags.' });
+    expect(payload.gear[0].mods).toEqual([{ name: 'Long Haft', description: '' }]);
+    expect(payload.gear[1]).toMatchObject({ enchantment: null, mods: [] });
+    expect(payload.gear[3].mods).toEqual([{ name: 'Spiked', description: '' }]);
+  });
+
+  test('an ability left unticked on the board defines the class but is not acquired', () => {
+    const picks = {
+      ...PICKS,
+      advanced: [{ kind: 'advanced', classId: 'hand-c', name: 'C Adv 1', acquired: false }]
+    };
+    const payload = bootWizard(fixture({
+      mode: 'aspiring',
+      classes: CLASSES,
+      draft: draftData(picks, 'Tide-Turner')
+    })).serializePayload();
+    // All three picks still make the Class...
+    expect(payload.aspiring_abilities.map((a) => a.name)).toEqual(['A Core 1', 'B Core 1', 'C Adv 1']);
+    // ...but only the ticked ones are owned: 2 Perks of 3, a save the server accepts.
+    expect(payload.abilities.map((a) => a.name)).toEqual(['A Core 1', 'B Core 1']);
+    // The board's flag is not a column, so it is not sent.
+    for (const row of [...payload.aspiring_abilities, ...payload.abilities]) {
+      expect('acquired' in row).toBe(false);
+    }
+    // Signatures are always bought: there is no checkbox to opt out any more.
+    expect(payload.gear.map((g) => g.name)).toEqual(['A Sig 1', 'B Sig 1', 'C Sig 1']);
   });
 
   test('an Aspirant draft builds the class, gear and free Core abilities from its picks', () => {
@@ -192,28 +220,5 @@ describe('a draft hands its picks to the wizard', () => {
     // Core abilities come with the class; an Aspirant's Perk buys no Advanced.
     expect(payload.abilities.map((a) => a.name)).toEqual(['A Core 1']);
     expect(payload.abilities[0].type).toBe('core');
-  });
-
-  test('an unassigned Aspirant draft keeps the class but no gear', () => {
-    const draft = {
-      seed: '42',
-      picks: {
-        class: [{ kind: 'class', classId: 'hand-a', name: 'Class A' }],
-        signature: PICKS.signature.slice(0, 2),
-        common: [], core: [], advanced: []
-      },
-      name: null,
-      assign: false
-    };
-    const wizard = bootWizard(fixture({
-      mode: 'aspirant',
-      classes: CLASSES,
-      draft
-    }));
-    const payload = wizard.serializePayload();
-    expect(payload.class_id).toBe('hand-a');
-    expect(payload.gear).toBeUndefined();
-    // Only the free Core roster remains.
-    expect(payload.abilities.map((a) => a.name)).toEqual(['A Core 1']);
   });
 });
