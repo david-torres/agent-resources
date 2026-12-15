@@ -136,9 +136,12 @@
       return count;
     };
 
-    // The real budget on this surface: the creation grant this economy gives,
-    // plus every Merx the character has earned on missions since.
+    var merxField = function () { return document.getElementById('char-commissary-reward'); };
+    var manualBudget = null;
+
     var getBudget = function () {
+      var field = merxField();
+      if (field && !field.disabled && manualBudget !== null) return manualBudget;
       return FIGURES.grants[ECONOMY] + EARNED_MERX;
     };
 
@@ -148,6 +151,15 @@
         ownClassIds: OWN_CLASS_IDS, aspiringSignatures: ASPIRING_SIGNATURES
       }) + commonItemCount() * FIGURES.prices.commonItem;
     };
+    var initialSpend = getSpent();
+
+    var readManualBalance = function () {
+      var field = merxField();
+      if (field && !field.disabled && manualBudget === null) {
+        manualBudget = initialSpend + Math.max(0, Number(field.value) || 0);
+      }
+    };
+    readManualBalance();
 
     // A purchase the character cannot pay for is refused. Merx is the only
     // limit on what a character owns: the Signature Cap limits what it brings
@@ -495,8 +507,20 @@
     };
 
     var renderReadouts = function () {
-      if (merxSpentEl) merxSpentEl.textContent = String(getSpent());
-      if (merxBudgetEl) merxBudgetEl.textContent = String(getBudget());
+      var spent = getSpent();
+      var budget = getBudget();
+      if (merxSpentEl) merxSpentEl.textContent = String(spent);
+      if (merxBudgetEl) merxBudgetEl.textContent = String(budget);
+      var field = merxField();
+      if (field) {
+        field.value = String(Math.max(0, budget - spent));
+        field.setCustomValidity(spent > budget ? 'Remove items or increase your Merx to cover the cost.' : '');
+      }
+      var deficit = document.querySelector('[data-merx-deficit]');
+      if (deficit) {
+        deficit.hidden = spent <= budget;
+        deficit.querySelector('span').textContent = String(Math.max(0, spent - budget));
+      }
     };
 
     // The form is submitted by htmx, which serializes the form's own named
@@ -640,6 +664,23 @@
     if (commonItemsList) {
       commonItemsList.addEventListener('input', renderReadouts);
       new window.MutationObserver(renderReadouts).observe(commonItemsList, { childList: true, subtree: true });
+    }
+
+    var form = root.closest('form');
+    if (form) {
+      form.addEventListener('input', function (e) {
+        if (e.target !== merxField() || e.target.disabled) return;
+        manualBudget = getSpent() + Math.max(0, Number(e.target.value) || 0);
+        e.target.setCustomValidity('');
+        if (merxBudgetEl) merxBudgetEl.textContent = String(manualBudget);
+        renderDrawer();
+      });
+      form.addEventListener('htmx:afterSwap', function (e) {
+        if (e.target.id !== 'auto-calc-fields' && e.detail?.target?.id !== 'auto-calc-fields') return;
+        readManualBalance();
+        renderReadouts();
+        renderDrawer();
+      });
     }
 
     render();

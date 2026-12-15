@@ -30,16 +30,14 @@
 
     <div class="column is-one-third-tablet">
       <div class="field">
-        <label class="label" for="char-commissary-reward">Commissary Reward</label>
+        <label class="label" for="char-commissary-reward">{{merxLabel}}</label>
         <div class="control">
-          <input class="input" type="number" name="commissary_reward" id="char-commissary-reward" placeholder="Commissary Reward"
+          <input class="input" type="number" name="commissary_reward" id="char-commissary-reward" placeholder="{{merxLabel}}" min="0"
             value="{{#if autoCalculate}}{{derived.commissary_reward}}{{else}}{{#if character.commissary_reward}}{{character.commissary_reward}}{{else}}0{{/if}}{{/if}}"
             {{#if autoCalculate}}disabled{{/if}} required>
         </div>
         {{#if autoCalculate}}
-          {{#if derived.merx_deficit}}
-          <p class="help has-text-danger">You're {{derived.merx_deficit}} merx over budget — remove items or gear, or earn more.</p>
-          {{/if}}
+          <p class="help has-text-danger" data-merx-deficit {{#unless derived.merx_deficit}}hidden{{/unless}}>You're <span>{{derived.merx_deficit}}</span> Merx over budget. Remove items or gear, or earn more.</p>
         {{/if}}
       </div>
     </div>

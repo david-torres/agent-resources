@@ -263,6 +263,7 @@ test('a player can acquire a Signature the character never chose, charged at the
   // (grant + earned) has room left to buy a fifth Signature: the wizard
   // already spent 9 of its 10-Merx grant, leaving only 1, which is not
   // enough to afford the cross-class rate (3) proof 4 needs.
+  await db.query('update characters set auto_calculate = true where id = $1', [id]);
   await db.query(
     `insert into offscreen_missions
        (character_id, name, summary, source_mission_name, source_mission_date, created_by, merx_gained)

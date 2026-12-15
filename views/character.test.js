@@ -198,17 +198,18 @@ test('a V1 character shows the Merx breakdown, not one bare number', () => {
   });
   expect(html).toContain('Earned');
   expect(html).toContain('Spent');
-  expect(html).toContain('Remaining');
+  expect(html).toContain('Merx remaining');
   expect(html).not.toContain('Commissary Reward');
 });
 
-test('a V1 character in manual mode shows its saved Commissary Reward alongside the calculation', () => {
+test('an Aspirant character in manual mode shows one saved Merx balance', () => {
   const html = renderCommissarySection({
     character: { completed_missions: 2, commissary_reward: 9, auto_calculate: false },
     merxBreakdown: { earned: 12, spend: 5, reward: 7, deficit: 0 }
   });
-  expect(html).toContain('<strong>Calculated Remaining:</strong> 7');
-  expect(html).toContain('<strong>Commissary Reward:</strong> 9');
+  expect(html).toContain('<strong>Merx remaining:</strong> 9');
+  expect(html).not.toContain('Commissary Reward');
+  expect(html).not.toContain('Earned');
 });
 
 test('an advent character keeps its single Commissary Reward line', () => {

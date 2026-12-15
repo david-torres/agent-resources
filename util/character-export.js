@@ -7,6 +7,7 @@
  */
 
 const { statList } = require('./enclave-consts');
+const { economyFor } = require('./merx-economy');
 
 /**
  * Available export formats
@@ -234,7 +235,9 @@ const exportToMarkdown = (character, options = {}) => {
   // Footer with metadata
   lines.push('---');
   lines.push('');
-  lines.push(`**Missions Completed:** ${character.completed_missions || 0} · **Commissary Reward:** ${character.commissary_reward || 0}`);
+  const economy = economyFor({ contentFormat: options.contentFormat, creatorMode: character.creator_mode });
+  const rewardLabel = economy === 'advent' ? 'Commissary Reward' : 'Merx';
+  lines.push(`**Missions Completed:** ${character.completed_missions || 0} · **${rewardLabel}:** ${character.commissary_reward || 0}`);
   lines.push('');
   lines.push(`*Exported from Agent Resources · ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}*`);
   

@@ -41,6 +41,12 @@ window.CharacterFormVersion = (function () {
       const v2 = selectedVersion() === 'v2';
       v2Block.hidden = !v2;
       v1Block.hidden = v2;
+      const legacyReward = document.getElementById('expert-commissary-reward');
+      if (legacyReward) {
+        const aspirant = classSelect.selectedOptions[0]?.dataset.contentFormat === 'aspirant';
+        legacyReward.hidden = aspirant;
+        legacyReward.querySelector('input').disabled = aspirant;
+      }
     };
 
     // The set of ability names currently selected in the Class Abilities list.

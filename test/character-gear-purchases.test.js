@@ -100,6 +100,24 @@ describe('absent means keep, null means remove', () => {
 });
 
 describe('the budget', () => {
+  test('manual Merx pays for purchases and the form submits the remaining balance', () => {
+    const { MOUNT_HTML } = require('./helpers/gear-purchase-fixture');
+    const data = fixtureCharacter({ gear: [] });
+    const html = MOUNT_HTML(JSON.stringify(data)).replace('<form>', `
+      <form>
+        <input id="char-commissary-reward" type="number" name="commissary_reward" value="1">
+    `);
+    const purchases = mountPurchases(data, { html });
+    const field = document.getElementById('char-commissary-reward');
+    expect(purchases.buySignature('Cowboy Hat')).toBe(false);
+    field.value = '4';
+    field.dispatchEvent(new window.Event('input', { bubbles: true }));
+    expect(purchases.buySignature('Cowboy Hat')).toBe(true);
+    expect(new window.FormData(field.form).get('commissary_reward')).toBe('2');
+    expect(purchases.removeSignature('Cowboy Hat')).toBe(true);
+    expect(field.value).toBe('4');
+  });
+
   test('the budget is the grant plus mission income', () => {
     const form = mountPurchases(fixtureCharacter({ successfulMissions: 2 }));
     expect(form.getBudget()).toBe(FIGURES.grants.aspirant + 2);

@@ -665,6 +665,7 @@ router.get('/:id/edit', isAuthenticated, asyncHandler(async (req, res) => {
       character,
       // Aspirant and Aspiring Trait words may be self-made (pg. 3).
       customTraits: economy !== 'advent',
+      merxLabel: economy === 'advent' ? 'Commissary Reward' : 'Merx',
       // See the create render above: the Ability-Perk editor's limits, served
       // rather than written into the partials that name them.
       perkFigures: perkFigures(),
@@ -758,6 +759,10 @@ router.get('/:id/auto-calc-fields', isAuthenticated, asyncHandler(async (req, re
   const classResult = await loadLinkedClassRules(character.class_id, res.locals.supabase);
   if (classResult.error) return rulesUnavailable(req, res, classResult.error);
   const classRow = classResult.data;
+  const economy = economyFor({
+    contentFormat: classRow && classRow.content_format,
+    creatorMode: character.creator_mode
+  });
   const effectiveVersion = characterRulesVersion({
     classRules: classRow,
     creatorMode: character.creator_mode
@@ -780,10 +785,7 @@ router.get('/:id/auto-calc-fields', isAuthenticated, asyncHandler(async (req, re
       realMissions: missionsRes.data || [],
       offscreenMissions: offscreenRes.data || [],
       rulesVersion: effectiveVersion,
-      economy: economyFor({
-        contentFormat: classRow && classRow.content_format,
-        creatorMode: character.creator_mode
-      }),
+      economy,
       classFamilyOf
     });
   }
@@ -793,6 +795,7 @@ router.get('/:id/auto-calc-fields', isAuthenticated, asyncHandler(async (req, re
     character,
     derived,
     autoCalculate: on,
+    merxLabel: economy === 'advent' ? 'Commissary Reward' : 'Merx',
     fieldsProgress: nextLevelProgress({ level: Number(on ? derived.level : character.level) || 1, completedMissions: on ? derived.completed_missions : character.completed_missions || 0, mechanics: resolveCharacterMechanics({ classRules: classRow, creatorMode: character.creator_mode }) }),
     effectiveVersion
   });
@@ -1127,8 +1130,15 @@ router.get('/:id/export', isAuthenticated, async (req, res) => {
     return sendError(req, res, null, { status: 403, title: 'No access', message: 'You can only export your own characters' });
   }
   
+  let contentFormat;
+  if (format === EXPORT_FORMATS.MARKDOWN) {
+    const classResult = await loadLinkedClassRules(character.class_id, res.locals.supabase);
+    if (classResult.error) return rulesUnavailable(req, res, classResult.error);
+    contentFormat = classResult.data?.content_format;
+  }
   const { content, mimeType, filename } = exportCharacter(character, format, {
     includePrivateNotes: true,
+    contentFormat,
   });
   
   res.setHeader('Content-Type', `${mimeType}; charset=utf-8`);
