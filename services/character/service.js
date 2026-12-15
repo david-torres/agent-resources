@@ -192,21 +192,10 @@ const resolveSubmittedGear = (gear, { maps, ownClassId }) => {
   const classIdOf = (item) =>
     resolve('gear', item, maps.gearNameToClassId, maps.gearNameToDescription).class_id ?? null;
   const submitted = Array.isArray(gear) ? gear : (gear ? [gear] : []);
-  return submitted.map(item => {
-    if (!item) return null;
-    if (typeof item === 'string') {
-      const trimmed = item.trim();
-      if (!trimmed) return null;
-      const [prefix, name] = trimmed.includes('::')
-        ? trimmed.split('::').map(part => part.trim())
-        : ['', trimmed];
-      return name ? { name, class_id: classIdOf({ name, class_name: prefix }) } : null;
-    }
-    if (typeof item === 'object' && item.name) {
-      return { ...item, name: item.name, class_id: classIdOf(item) };
-    }
-    return null;
-  }).filter(Boolean);
+  return normalizeGearItems(submitted).map(item => ({
+    ...item,
+    class_id: classIdOf(item)
+  }));
 };
 
 // Resolves a submitted gear item or ability to the class it belongs to, and to
@@ -630,7 +619,7 @@ class CharacterService {
       const derived = deriveCharacterTotals({
         character: {
           class_id: characterInput.class_id,
-          gear: withPreservedEquipment(
+          gear: childData.classGear == null ? existing.data.gear : withPreservedEquipment(
             resolveSubmittedGear(childData.classGear, { maps, ownClassId: characterInput.class_id ?? null }),
             existing.data.gear
           ),

@@ -1171,6 +1171,14 @@ test('auto-calculate keeps charging for Mods an untouched edit does not mention'
   expect(saved.commissary_reward).toBe(7);
 });
 
+test('an edit that omits the gear field still charges for stored gear', async () => {
+  const { result, saved } = await autoCalculateOnClass(ASPIRANT_CLASS_ID, undefined, [
+    { name: 'S0', class_id: ASPIRANT_CLASS_ID, enchantment: { source: 'default' } }
+  ]);
+  expect(result.error).toBeNull();
+  expect(saved.commissary_reward).toBe(8);
+});
+
 test('an edit that explicitly strips its equipment is priced as stripped', async () => {
   const storedGear = [{
     name: 'S0', class_id: ASPIRANT_CLASS_ID, enchantment: { source: 'custom', name: 'Hex', description: 'd' },
@@ -1178,7 +1186,7 @@ test('an edit that explicitly strips its equipment is priced as stripped', async
   }];
   const { result, saved } = await autoCalculateOnClass(
     ASPIRANT_CLASS_ID,
-    [{ name: 'S0', class_id: ASPIRANT_CLASS_ID, enchantment: null, mods: [] }],
+    [{ name: 'S0', class_id: ASPIRANT_CLASS_ID, enchantment: null, mods: [{ name: ' ', description: '' }] }],
     storedGear
   );
   expect(result.error).toBeNull();

@@ -193,13 +193,22 @@ test('an advent character (showGearPurchases false) keeps today\'s plain gear ta
 
 test('a V1 character shows the Merx breakdown, not one bare number', () => {
   const html = renderCommissarySection({
-    character: { completed_missions: 2, commissary_reward: 99 },
+    character: { completed_missions: 2, commissary_reward: 99, auto_calculate: true },
     merxBreakdown: { earned: 12, spend: 5, reward: 7, deficit: 0 }
   });
   expect(html).toContain('Earned');
   expect(html).toContain('Spent');
   expect(html).toContain('Remaining');
   expect(html).not.toContain('Commissary Reward');
+});
+
+test('a V1 character in manual mode shows its saved Commissary Reward alongside the calculation', () => {
+  const html = renderCommissarySection({
+    character: { completed_missions: 2, commissary_reward: 9, auto_calculate: false },
+    merxBreakdown: { earned: 12, spend: 5, reward: 7, deficit: 0 }
+  });
+  expect(html).toContain('<strong>Calculated Remaining:</strong> 7');
+  expect(html).toContain('<strong>Commissary Reward:</strong> 9');
 });
 
 test('an advent character keeps its single Commissary Reward line', () => {
